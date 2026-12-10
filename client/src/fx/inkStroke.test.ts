@@ -27,7 +27,7 @@ describe('hero ink', () => {
     }
   });
 
-  it('thickens with speed and dries to transparent over 1.35 seconds', () => {
+  it('thickens with speed and dries to transparent over 0.75 seconds', () => {
     const make = (step: number) => {
       const stroke = createInkStroke();
       for (let i = 0; i <= 30; i++) stroke.sample(i * step, 10, i / 60, 1);
@@ -38,18 +38,18 @@ describe('hero ink', () => {
     const head = wet.at(-1)!;
     expect(head.r).toBeGreaterThan(1.5 * trace(make(2), 0.5).at(-1)!.r);
     expect(wet[0].r).toBeLessThan(head.r * 0.1);
-    const drying = trace(fast, 1.15).at(-1)!;
+    const drying = trace(fast, 0.861).at(-1)!;
     expect(drying.r).toBeLessThan(head.r);
     expect(drying.alpha).toBeCloseTo(0.53, 1);
-    expect(trace(fast, 1.84).at(-1)!.alpha).toBeLessThan(0.001);
-    expect(trace(fast, 1.86)).toHaveLength(0);
+    expect(trace(fast, 1.244).at(-1)!.alpha).toBeLessThan(0.001);
+    expect(trace(fast, 1.256)).toHaveLength(0);
   });
 
   it('keeps a full lifetime at high input rates and separates strokes on re-entry', () => {
     const stroke = createInkStroke();
     for (let i = 0; i <= 2000; i++) stroke.sample(i, 0, i / 1000, 1);
     const edges = trace(stroke, 2);
-    expect(edges[0].x0).toBeLessThanOrEqual(650);
+    expect(edges[0].x0).toBeLessThanOrEqual(1250);
     expect(edges.at(-1)?.x1).toBe(2000);
     stroke.lift();
     stroke.sample(0, 150, 2.01, 1);

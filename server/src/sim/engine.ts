@@ -110,6 +110,11 @@ export function createSimulation(
       ts,
     );
     incidents = incidents.filter((i) => i.until > tick);
+    // A calm city still needs drills: after a quiet spell, report a fresh incident so the
+    // swarm always has live work to route around.
+    if (!weather.hazards.length && !incidents.length && tick % 6 === 0) {
+      incidents.push(createIncident(reported++, state, scenario.roadGraph.nodes));
+    }
     const hazards = [...weather.hazards, ...incidents.map((i) => i.hazard)];
     const current = { ...state, tick, ts, stormLevel, hazards };
     const plan = serviceRoutePlanner(current, services.routes);

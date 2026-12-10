@@ -1,6 +1,6 @@
 import { clamp01 } from './inkMotion';
 
-const LIFETIME = 1.35;
+const LIFETIME = 0.75;
 const SAMPLE_INTERVAL = 1 / 90;
 const CAPACITY = 192;
 
