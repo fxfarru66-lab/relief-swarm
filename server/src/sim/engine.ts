@@ -36,7 +36,10 @@ export function createSimulation(seed: number, services = createServices(readCon
   let writes = Promise.resolve();
   let commands = Promise.resolve();
   let lastDecisionTick = -1;
-  let usingGemini = services.gemini.available;
+  // off: no credentials; standby: configured, no decision yet; live: last decision by Gemini; fallback: last decision rule-based.
+  let geminiMode: 'off' | 'standby' | 'live' | 'fallback' = services.gemini.available
+    ? 'standby'
+    : 'off';
   let lastDemand = '';
   const pendingReroutes = new Set<string>();
 
@@ -127,9 +130,10 @@ export function createSimulation(seed: number, services = createServices(readCon
     ) {
       if (!services.gemini.available || lastDecisionTick !== tick) {
         next = await geminiCoordinator(ready, plan, services.gemini, [...pendingReroutes]);
-        usingGemini =
-          services.gemini.available &&
-          !next.events.some((e) => e.agent === 'coordinator' && e.kind === 'info');
+        if (services.gemini.available)
+          geminiMode = next.events.some((e) => e.agent === 'coordinator' && e.kind === 'info')
+            ? 'fallback'
+            : 'live';
         events.push(...next.events);
         lastDecisionTick = tick;
         lastDemand = demand;
@@ -146,7 +150,7 @@ export function createSimulation(seed: number, services = createServices(readCon
       const sources = new Set(state.routes.map((route) => route.source));
       return {
         ...services.status,
-        gemini: usingGemini,
+        gemini: geminiMode,
         weather: services.weather.mode,
         routes: sources.size > 1 ? 'mixed' : (state.routes[0]?.source ?? services.status.routes),
       };

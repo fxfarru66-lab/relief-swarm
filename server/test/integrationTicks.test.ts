@@ -92,8 +92,9 @@ it('safely reroutes immediately and passes escalation context to the next eligib
     ...createServices(readConfig({})),
     gemini: { available: true, generate },
   });
+  expect(sim.status.gemini).toBe('standby');
   await sim.tick();
-  expect(sim.status.gemini).toBe(false);
+  expect(sim.status.gemini).toBe('fallback');
   const escalated = await sim.escalateStorm();
   expect(escalated.events.some((e) => e.message.includes('Rerouted'))).toBe(true);
   expect(generate).toHaveBeenCalledTimes(1);
@@ -101,5 +102,5 @@ it('safely reroutes immediately and passes escalation context to the next eligib
   expect(JSON.parse(generate.mock.calls[1][0][0].parts![0].text!).reroutes.join(' ')).toContain(
     'Rerouted',
   );
-  expect(sim.status.gemini).toBe(true);
+  expect(sim.status.gemini).toBe('live');
 });

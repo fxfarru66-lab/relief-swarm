@@ -1,5 +1,6 @@
 import type { Content, Part } from '@google/genai';
 import type { SimulationState } from '../domain/types.js';
+import { logger } from '../lib/logger.js';
 import type { GeminiClient } from '../services/gemini.js';
 import { decisionTools } from './coordinatorTools.js';
 import { outstandingRequests } from './dispatch.js';
@@ -103,7 +104,13 @@ export async function geminiCoordinator(
       }, 8000);
     });
     return await Promise.race([decide(), deadline]);
-  } catch {
+  } catch (error) {
+    // Log why Gemini was skipped, with any credential-looking text redacted.
+    const reason = (error instanceof Error ? error.message : 'unknown error')
+      .replace(/AIza[\w-]{20,}/g, '[redacted]')
+      .replace(/key=[^&\s]+/gi, 'key=[redacted]')
+      .slice(0, 300);
+    logger.warn({ reason }, 'Gemini coordinator fell back to rule-based mode');
     return fallback();
   } finally {
     clearTimeout(timer);

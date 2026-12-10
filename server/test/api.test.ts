@@ -19,7 +19,7 @@ const input = { location: east, items: [{ item: 'water', qty: 4 }], peopleAffect
 it('reports configured integrations and omits credentials', async () => {
   await http(app())
     .get('/api/status')
-    .expect(200, { gemini: false, weather: 'sim', routes: 'graph', store: 'memory' });
+    .expect(200, { gemini: 'off', weather: 'sim', routes: 'graph', store: 'memory' });
   const configured = createApp(
     readConfig({
       NODE_ENV: 'test',
@@ -29,9 +29,12 @@ it('reports configured integrations and omits credentials', async () => {
       STORE: 'firestore',
     }),
   );
-  await http(configured)
-    .get('/api/status')
-    .expect(200, { gemini: true, weather: 'live', routes: 'google-routes', store: 'memory' });
+  await http(configured).get('/api/status').expect(200, {
+    gemini: 'standby',
+    weather: 'live',
+    routes: 'google-routes',
+    store: 'memory',
+  });
 });
 
 it('serves a complete seeded Chennai snapshot and valid domain records', async () => {
