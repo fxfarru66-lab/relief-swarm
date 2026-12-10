@@ -20,8 +20,15 @@ import {
   type Gl,
 } from './ink';
 
+export interface InkTile {
+  /** Short word painted on the colour tile the blob uncovers. */
+  label: string;
+  tile: string;
+}
+
 interface Options {
   skipLoader: boolean;
+  tiles: readonly InkTile[];
   /** Showreel growth, 0 (inset card) → 1 (full bleed). */
   onReel?: (k: number) => void;
 }
@@ -31,9 +38,6 @@ interface Trail extends Blob {
   hold: number;
 }
 
-/** Deep flood-water blue for the hero ink. */
-const WATER = [0.05, 0.3, 0.68] as const;
-
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -42,11 +46,11 @@ const prefersReducedMotion = () =>
 /**
  * Every liquid effect of the page in one requestAnimationFrame loop: the loader,
  * the hero ink (chrome where it crosses the wordmark), the showreel growth, the
- * manifesto edge and the footer ink. Purely decorative —
+ * manifesto edge, the tile-reveal blob and the footer ink. Purely decorative —
  * all canvases are aria-hidden, and with reduced motion or no WebGL the page
  * renders in its final, static state.
  */
-export function useMoltenInk({ skipLoader, onReel }: Options) {
+export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
   const refs = {
     root: useRef<HTMLDivElement>(null),
     hero: useRef<HTMLElement>(null),
@@ -60,12 +64,16 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
     reelCard: useRef<HTMLDivElement>(null),
     about: useRef<HTMLElement>(null),
     edge: useRef<SVGPathElement>(null),
+    works: useRef<HTMLElement>(null),
+    worksCanvas: useRef<HTMLCanvasElement>(null),
     foot: useRef<HTMLElement>(null),
     footCanvas: useRef<HTMLCanvasElement>(null),
     sign: useRef<HTMLElement>(null),
   };
   const onReelRef = useRef(onReel);
   onReelRef.current = onReel;
+  const tilesRef = useRef(tiles);
+  tilesRef.current = tiles;
 
   useEffect(() => {
     const root = refs.root.current;
@@ -91,6 +99,7 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
     if ((skip || !lg) && loaderEl) loaderEl.style.display = 'none';
 
     const inkGl = refs.ink.current ? makeGl(refs.ink.current, INK_FRAG) : null;
+    const worksGl = refs.worksCanvas.current ? makeGl(refs.worksCanvas.current, INK_FRAG) : null;
     const footGl = refs.footCanvas.current ? makeGl(refs.footCanvas.current, INK_FRAG) : null;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
@@ -128,9 +137,41 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
       paintText(x, refs.sign.current, refs.foot.current.getBoundingClientRect(), dpr);
       uploadTex(footGl, c);
     };
+    const paintTiles = () => {
+      const sec = refs.works.current;
+      const cv = refs.worksCanvas.current;
+      if (!worksGl || !sec || !cv) return;
+      const { c, x } = maskCanvas(cv);
+      if (!x) return;
+      const o = sec.getBoundingClientRect();
+      const list = tilesRef.current;
+      x.scale(dpr, dpr);
+      x.fillStyle = '#f6d400';
+      x.fillRect(0, 0, c.width, c.height);
+      sec.querySelectorAll<HTMLElement>('[data-card]').forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const tile = list[i % list.length];
+        const ink = list[(i + 4) % list.length].tile;
+        // Same rounded corners as the card, so no square tile peeks out.
+        const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+        x.save();
+        x.beginPath();
+        x.roundRect(r.left - o.left, r.top - o.top, r.width, r.height, radius);
+        x.clip();
+        x.fillStyle = tile.tile;
+        x.fillRect(r.left - o.left, r.top - o.top, r.width, r.height);
+        x.fillStyle = ink.toLowerCase() === tile.tile.toLowerCase() ? '#0d0d0d' : ink;
+        x.font = `900 ${Math.round(r.width * 0.2)}px 'Inter Tight', system-ui, sans-serif`;
+        x.textBaseline = 'middle';
+        x.fillText(tile.label, r.left - o.left - r.width * 0.04, r.top - o.top + r.height * 0.5);
+        x.restore();
+      });
+      uploadTex(worksGl, c);
+    };
 
     let heroBox = { w: 1, h: 1 };
     let nameBox = { top: 1, h: 1 };
+    let worksBox = { w: 1, h: 1 };
     let footBox = { w: 1, h: 1 };
     // The sign floats over the wordmark on purpose, never over the tagline.
     const placeGadget = () => {
@@ -171,9 +212,11 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
         nameBox = { top: nr.top - hero.getBoundingClientRect().top, h: Math.max(1, nr.height) };
       }
       sizeCanvas(lc, hero);
+      worksBox = sizeCanvas(refs.worksCanvas.current, refs.works.current);
       footBox = sizeCanvas(refs.footCanvas.current, refs.foot.current);
       paintHeroMask();
       paintSignMask();
+      paintTiles();
     };
     layout();
     void document.fonts?.ready.then(() => alive && layout());
@@ -204,10 +247,9 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
       if (trail.length > 64) trail.shift();
     };
     /**
-     * Lay drops along the pointer's path, spaced well under one radius apart so
-     * neighbouring drops overlap and the metaball shader melts them into one
-     * continuous stream. A jump longer than MAX_GAP (the pointer re-entering)
-     * starts a fresh stream rather than painting a straight line across.
+     * Lay drops along the pointer's path, spaced under one radius apart so the
+     * metaball shader melts them into one continuous stroke. A jump longer than
+     * MAX_GAP (the pointer re-entering) starts a fresh stroke instead.
      */
     const MAX_GAP = 320;
     const stroke = (trail: Trail[], lx: number, ly: number, r: number, hold: number) => {
@@ -223,6 +265,8 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
       lastPx = px;
       lastPy = py;
     };
+    const chain = Array.from({ length: 9 }, () => ({ x: 0, y: 0 }));
+    let chainInit = false;
     const inView = (el: Element | null) => {
       if (!el) return false;
       const r = el.getBoundingClientRect();
@@ -230,6 +274,7 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
     };
 
     let raf = 0;
+    let wander = 0;
     let swooshU = 0;
     let lastReel = -1;
     const frame = () => {
@@ -270,6 +315,19 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
         const blobs: Blob[] = [];
         const unit = nameBox.h / 180;
         if (!still && t >= T.heroIn) {
+          const dropK = easeOut3(span(t, [T.heroIn, T.heroIn + 0.5]));
+          for (let j = 0; j < 14; j++) {
+            const u = j / 13;
+            const wob = Math.sin(tn * 1.7 - u * 4) * 6 * (1 - u);
+            blobs.push({
+              x: heroBox.w * (0.3 + 0.14 * u) + wob,
+              y:
+                nameBox.top +
+                nameBox.h * (0.04 - 0.38 * u + 0.11 * u * u) +
+                Math.sin(tn * 2.1 - u * 3) * 3 * u,
+              r: Math.max(14, 42 * (1 - u)) * unit * dropK,
+            });
+          }
           if (t < T.swoosh[1] + 0.05) {
             const u = easeInOut3(span(t, T.swoosh));
             const step = 38 * unit;
@@ -295,7 +353,7 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
         const ly = py - hr.top;
         if (!still && t > T.heroIn + 0.4 && lx > 0 && ly > 0 && lx < heroBox.w && ly < heroBox.h) {
           const d = Math.hypot(px - lastPx, py - lastPy);
-          if (d > 8) stroke(heroTrail, lx, ly, (22 + 12 * Math.min(1, d / 60)) * unit, 0.35);
+          if (d > 8) stroke(heroTrail, lx, ly, (20 + 12 * Math.min(1, d / 60)) * unit, 0.35);
         }
         for (let i = heroTrail.length - 1; i >= 0; i--) {
           const b = heroTrail[i];
@@ -306,7 +364,7 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
           }
           blobs.push({ x: b.x, y: b.y + (1 - k) * 18 * unit, r: b.r * Math.sqrt(k) });
         }
-        drawBlobs(inkGl, dpr, blobs.slice(-64), 0, WATER, tn);
+        drawBlobs(inkGl, dpr, blobs.slice(-64), 0, [0.05, 0.05, 0.05], tn);
       }
 
       const reel = refs.reel.current;
@@ -347,6 +405,48 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
         });
       }
 
+      const sec = refs.works.current;
+      if (worksGl && sec && inView(sec)) {
+        const r = sec.getBoundingClientRect();
+        const inside = px > r.left && px < r.right && py > r.top && py < r.bottom;
+        if (!still) wander += 0.004;
+        const tw = still ? 0 : tn;
+        const tx = inside ? px - r.left : worksBox.w * (0.5 + 0.36 * Math.sin(wander * 2.1));
+        const ty = inside
+          ? py - r.top
+          : clamp01((vh * 0.5 - r.top) / Math.max(1, worksBox.h)) * worksBox.h +
+            Math.sin(wander * 3.3) * worksBox.h * 0.08;
+        if (!chainInit) {
+          chain.forEach((c) => {
+            c.x = tx;
+            c.y = ty;
+          });
+          chainInit = true;
+        }
+        chain.forEach((c, i) => {
+          const lead = i === 0 ? { x: tx, y: ty } : chain[i - 1];
+          const k = still ? 1 : i === 0 ? 0.06 : 0.2;
+          c.x += (lead.x - c.x) * k;
+          c.y += (lead.y - c.y) * k;
+        });
+        const base = Math.min(worksBox.w, 1400) * 0.155;
+        const blobs: Blob[] = chain.map((c, i) => ({
+          x: c.x,
+          y: c.y,
+          r: base * (1 - i * 0.08) * (1 + 0.12 * Math.sin(tw * 2.3 + i * 1.7)),
+        }));
+        const head = chain[0];
+        for (let j = 0; j < 2; j++) {
+          const a = tw * (0.9 + j * 0.5) + j * 2.4;
+          blobs.push({
+            x: head.x + Math.cos(a) * base * 0.75,
+            y: head.y + Math.sin(a) * base * 0.6,
+            r: base * (0.42 - j * 0.08),
+          });
+        }
+        drawBlobs(worksGl, dpr, blobs, 1, [0, 0, 0], tn);
+      }
+
       const foot = refs.foot.current;
       if (footGl && foot && inView(foot)) {
         const r = foot.getBoundingClientRect();
@@ -357,6 +457,37 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
           if (d > 8) stroke(footTrail, lx, ly, 26 + Math.min(1, d / 60) * 16, 0.6);
         }
         const blobs: Blob[] = [];
+        const tw = still ? 0 : tn;
+        const enter = still
+          ? 1
+          : clamp01((vh - r.top) / Math.max(1, Math.min(footBox.h, vh * 0.6)));
+        const sx = Math.min(
+          footBox.w * 0.8,
+          Math.max(footBox.w * 0.2, chainInit ? chain[0].x : footBox.w * 0.5),
+        );
+        const poolY = footBox.h * 0.36;
+        const p1 = clamp01(enter / 0.45);
+        const p2 = easeOut3(clamp01((enter - 0.3) / 0.7));
+        if (p1 > 0 && p2 < 0.85) {
+          const len = p1 * poolY;
+          const sr = 14 + 12 * (1 - p2 / 0.85);
+          for (let y = -20; y < len; y += sr * 1.2)
+            blobs.push({ x: sx + Math.sin(y * 0.02 + tw * 2) * 4, y, r: sr });
+        }
+        if (p2 > 0) {
+          const spread = 30 + p2 * footBox.w * 0.5;
+          const n = Math.min(40, Math.max(2, Math.ceil((2 * spread) / 34)));
+          for (let j = 0; j <= n; j++) {
+            const u = j / n;
+            const bx = sx - spread + u * 2 * spread + Math.sin(tw * 0.3) * 40;
+            const taper = Math.sin(Math.PI * u);
+            blobs.push({
+              x: bx,
+              y: poolY + Math.sin(bx * 0.008 + tw * 0.8) * 12 + (u - 0.5) * 30,
+              r: (26 + 18 * taper) * (0.7 + 0.3 * p2),
+            });
+          }
+        }
         const room = 64 - blobs.length;
         for (let i = footTrail.length - 1; i >= 0; i--) {
           const b = footTrail[i];
@@ -379,7 +510,7 @@ export function useMoltenInk({ skipLoader, onReel }: Options) {
     document.addEventListener('visibilitychange', onVisibility);
     raf = requestAnimationFrame(frame);
 
-    const gls: (Gl | null)[] = [lg, inkGl, footGl];
+    const gls: (Gl | null)[] = [lg, inkGl, worksGl, footGl];
     return () => {
       alive = false;
       cancelAnimationFrame(raf);

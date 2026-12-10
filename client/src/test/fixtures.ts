@@ -138,3 +138,34 @@ export class FakeEventSource {
     this.readyState = 2;
   }
 }
+
+/** Two live disasters, shaped like `/api/disasters`. */
+export const DISASTERS = {
+  source: 'gdacs',
+  updatedAt: '2026-12-10T05:00:00Z',
+  events: [
+    {
+      id: 'TC-1',
+      type: 'TC',
+      kind: 'Tropical cyclone',
+      name: 'KAANI-26',
+      alert: 'Orange',
+      lat: 1.4,
+      lng: 78.9,
+      from: '2026-12-08T00:00:00',
+      to: '2026-12-09T00:00:00',
+      report: 'https://www.gdacs.org/report.aspx?eventid=1',
+    },
+    {
+      id: 'EQ-2',
+      type: 'EQ',
+      kind: 'Earthquake',
+      name: 'Earthquake in Papua New Guinea',
+      alert: 'Green',
+      lat: -9.9,
+      lng: 154.2,
+      from: '2026-12-06T00:00:00',
+      to: '2026-12-06T00:00:00',
+    },
+  ],
+};

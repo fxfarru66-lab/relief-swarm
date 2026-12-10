@@ -1,5 +1,6 @@
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z } from 'zod';
+import type { DisasterFeed } from '../services/disasters.js';
 import type { Simulation } from '../sim/engine.js';
 import { streamHandler } from './stream.js';
 
@@ -31,7 +32,14 @@ const emptyCommand: RequestHandler = (req, res, next) => {
   next();
 };
 
-export function apiRouter(sim: Simulation, tickMs: number) {
+export interface ApiExtras {
+  /** Live disasters for the globe (GDACS); cached by the feed itself. */
+  disasters: () => Promise<DisasterFeed>;
+  /** Browser key for the Maps JavaScript API; must be HTTP-referrer restricted. */
+  mapsBrowserKey?: string;
+}
+
+export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   const router = Router();
   router.use(json({ limit: '100kb' }));
   router.get('/status', (_req, res) => {
@@ -40,6 +48,12 @@ export function apiRouter(sim: Simulation, tickMs: number) {
   router.get('/stream', streamHandler(sim, tickMs));
   router.get('/health', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ status: 'ok' });
+  });
+  router.get('/disasters', async (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300').json(await extras.disasters());
+  });
+  router.get('/config', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ mapsKey: extras.mapsBrowserKey ?? null });
   });
   router.get('/state', (_req, res) => {
     res.set('Cache-Control', 'no-store').json(sim.state);

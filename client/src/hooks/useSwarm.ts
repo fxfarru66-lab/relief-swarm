@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
-import {
-  isSimulationState,
-  type AgentEvent,
-  type ServiceStatus,
-  type SimulationState,
-} from '../api/types';
+import { isSimulationState, type ServiceStatus, type SimulationState } from '../api/types';
 
 export type Connection = 'loading' | 'paused' | 'connecting' | 'live' | 'offline';
-
-const FEED_SIZE = 40;
 
 function parse(data: unknown): unknown {
   try {
@@ -101,12 +94,9 @@ export function useSwarm() {
     [refreshStatus],
   );
 
-  const feed: AgentEvent[] = state ? state.events.slice(-FEED_SIZE).reverse() : [];
-
   return {
     state,
     status,
-    feed,
     connection,
     error,
     escalate: () => run(api.escalate),

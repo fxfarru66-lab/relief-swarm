@@ -6,16 +6,22 @@
 > around affected areas, and **autonomously coordinates relief orders and deliveries** through a
 > **collaborative network of specialised AI agents**.
 
-## Features
+## What it does
 
-The React shell reports API health. The server runs a seeded Chennai flood scenario with six relief trucks.
+ReliefSwarm is for any disaster that cuts roads: cyclones, floods, earthquakes, wildfires and volcanic eruptions.
 
-| Platform capability                                   | Agent responsibility                                                                                     |
+1. **Real disasters, right now.** A photographic 3D Earth shows live events from [GDACS](https://www.gdacs.org) (the UN/EU Global Disaster Alert and Coordination System). The server fetches all six event types, caches them for 15 minutes, validates them with zod and ranks them by alert level. Scrolling flies the globe to the most severe event; chips fly to the others.
+2. **A command centre that runs itself.** A seeded Chennai cyclone-and-flood scenario (modelled on Cyclone Michaung, December 2023) runs continuously. Six agents watch the weather, track trucks, find stock, plan routes around hazards and dispatch relief. No one presses a button.
+3. **A real map.** Hazard zones, safe routes, trucks, warehouses and requests are drawn on a tilted (2.5D) street map: Google Maps vector when a browser key is configured, OpenStreetMap otherwise.
+4. **People can ask for help.** The accessible request form validates in the browser and on the server, and the swarm picks the request up on its next tick. Real Indian emergency numbers (112, 1070, 1077) are one tap away.
+
+| Problem statement asks for                            | ReliefSwarm agent                                                                                        |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | monitors weather conditions and vehicle locations     | Weather Sentinel derives hazard zones from rainfall. Fleet Tracker updates truck positions and capacity. |
 | identifies available supplies                         | Supply Scout locates stock in regional warehouses.                                                       |
 | determines safe delivery routes                       | Route Planner checks candidate routes against active hazards.                                            |
 | autonomously coordinates relief orders and deliveries | Needs Assessor prioritises requests. Coordinator assigns supplies, a vehicle and a route.                |
+| collaborative network of specialised AI agents        | Each agent publishes events the others act on; the live situation report narrates every decision.        |
 
 ## Architecture
 
@@ -25,7 +31,22 @@ Gemini can call the agents to identify stock, plan routes and propose dispatches
 
 ## Google Services
 
-Cloud Run is the deployment target. The server writes structured JSON to standard output for Cloud Logging. The demo defaults to simulated rainfall, graph routing, rule-based dispatch and in-memory storage. The optional server integrations use Gemini (AI Studio or Vertex), Weather API, Routes API and Firestore. See `.env.example` for settings and `/api/status` for integration modes. Status starts with the configuration and reflects the latest coordinator decision, weather readings and active routes. Each route records its source. The browser map and deployment of keys through Secret Manager are planned.
+| Service                         | Where it is used                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Gemini (AI Studio or Vertex AI) | Coordinator agent: function calling over the other agents' tools; rule-based fallback without it. |
+| Maps JavaScript API             | Tilted vector street map of the scenario (key served by `/api/config`).                           |
+| Routes API                      | Route Planner's road routes when `GOOGLE_MAPS_API_KEY` is set.                                    |
+| Weather API                     | Weather Sentinel's live readings when `WEATHER_MODE=live`.                                        |
+| Firestore                       | Optional persistent store (`STORE=firestore`).                                                    |
+| Cloud Run + Cloud Logging       | Deployment target; the server logs structured JSON to stdout.                                     |
+
+Every integration is optional: with no keys the demo runs entirely on simulation and OpenStreetMap. `/api/status` reports which mode each service is in.
+
+### Getting keys
+
+- Gemini: [Google AI Studio API keys](https://aistudio.google.com/apikey)
+- Maps JavaScript, Routes and Weather: create a key under [Credentials](https://console.cloud.google.com/apis/credentials), then enable [Maps JavaScript API](https://console.cloud.google.com/apis/library/maps-backend.googleapis.com), [Routes API](https://console.cloud.google.com/apis/library/routes.googleapis.com) and [Weather API](https://console.cloud.google.com/apis/library/weather.googleapis.com). Maps needs [billing](https://console.cloud.google.com/billing) enabled (the monthly free usage covers a demo).
+- Use two keys: `GOOGLE_MAPS_BROWSER_KEY` restricted to the Maps JavaScript API and your site's HTTP referrers, and a server-only `GOOGLE_MAPS_API_KEY` restricted to Routes and Weather.
 
 ## Run locally
 
@@ -36,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The API responds at `http://localhost:8080/api/health` with `{"status":"ok"}`. Health checks work without Google credentials. To configure the service, copy `.env.example` to `.env` in the repo root. Set `ALLOWED_ORIGIN` to the exact origin for cross-origin browser access. Leaving it unset supports same-origin use. The `VITE_GOOGLE_MAPS_BROWSER_KEY` is intended for the future browser map and will be public at build time.
+Open `http://localhost:5173`. The API responds at `http://localhost:8080/api/health` with `{"status":"ok"}`. Health checks work without Google credentials. To configure the service, copy `.env.example` to `.env` in the repo root. Set `ALLOWED_ORIGIN` to the exact origin for cross-origin browser access. Leaving it unset supports same-origin use.
 
 To run both parts from Express locally, stop the development servers and run the following. Open `http://localhost:8080`.
 
@@ -53,7 +74,7 @@ npm test
 npm run build
 ```
 
-Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests cover the health endpoint, HTTP safeguards, configuration and production SPA routing. Client tests mock fetch and use Testing Library and axe to check the shell, its status announcements and its skip link. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
+Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests (98) cover the agents, dispatch rules, Gemini fallback, the GDACS parser and cache, HTTP safeguards (CSP, rate limits, body limits), configuration and SPA routing. Client tests (21) mock fetch and the event stream and use Testing Library and axe to check the whole page: the live globe chips, the situation report, the map's text alternative, the request form's validation and the offline state. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
 
 ## Deploy to Cloud Run
 
@@ -64,3 +85,7 @@ gcloud run deploy relief-swarm --source . --region REGION --allow-unauthenticate
 ```
 
 The Docker build compiles both workspaces. The runtime image runs as the `node` user, installs the server's production dependencies and listens on the port Cloud Run supplies. Open the returned service URL and its `/api/health` endpoint to verify the deployment. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)
+
+## Credits
+
+Earth textures: NASA Blue Marble and Black Marble (public domain), as packaged by the MIT-licensed [three-globe](https://github.com/vasturiano/three-globe). Disaster data: [GDACS](https://www.gdacs.org). Street tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

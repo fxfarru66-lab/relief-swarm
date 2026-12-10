@@ -13,7 +13,8 @@ export const T = {
   gadgetIn: [2.9, 3.5],
 } as const;
 export const LOADER_END = T.loaderOut[1];
-export const LOADER_REAL_SECONDS = 1.2;
+/** The intro plays at the template's own pace; a click or key press skips it. */
+export const LOADER_REAL_SECONDS = LOADER_END;
 
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const span = (t: number, ab: readonly number[]) => clamp01((t - ab[0]) / (ab[1] - ab[0]));
@@ -125,7 +126,7 @@ export const LOADER_FRAG = [
   'void main(){',
   ' vec2 q=(vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr)-(uRes/uDpr)*vec2(.5,.5);',
   ' float maxD=length(uRes/uDpr)*.5;',
-  ' vec3 navy=mix(vec3(.02,.03,.05),vec3(.08,.08,.1),cl(.5-q.y/(uRes.y/uDpr)+.2));',
+  ' vec3 navy=mix(vec3(.02,.05,.15),vec3(.09,.2,.48),cl(.5-q.y/(uRes.y/uDpr)+.2));',
   ' vec3 yel=vec3(.97,.84,0.);',
   ' float t=uT;vec3 col=navy;',
   ' float md=markSdf(q,t);float mA=(1.-smoothstep(-.8,.8,md))*(1.-sp(t,1.05,1.35));',

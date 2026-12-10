@@ -8,7 +8,8 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { readConfig } from './config.js';
 import { logger } from './lib/logger.js';
-import { apiRouter } from './routes/api.js';
+import { apiRouter, type ApiExtras } from './routes/api.js';
+import { createDisasterFeed } from './services/disasters.js';
 import { createServices } from './services/index.js';
 import { createSimulation } from './sim/engine.js';
 
@@ -28,10 +29,38 @@ const handleError: ErrorRequestHandler = (error: unknown, req, res, next) => {
   res.status(code).json({ error: STATUS_CODES[code] ?? 'Request failed' });
 };
 
-export function createApp(config = readConfig(), clientDist = builtClient) {
+/** Sites the page may load map tiles and the Maps JavaScript API from. */
+const MAP_SOURCES = {
+  script: ['https://maps.googleapis.com'],
+  img: [
+    'https://maps.googleapis.com',
+    'https://maps.gstatic.com',
+    'https://*.googleapis.com',
+    'https://tile.openstreetmap.org',
+  ],
+  connect: ['https://maps.googleapis.com', 'https://*.googleapis.com'],
+};
+
+export function createApp(
+  config = readConfig(),
+  clientDist = builtClient,
+  extras: Partial<ApiExtras> = {},
+) {
   const app = express();
   if (config.K_SERVICE) app.set('trust proxy', 1);
-  app.use(helmet(), compression());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          scriptSrc: ["'self'", ...MAP_SOURCES.script],
+          imgSrc: ["'self'", 'data:', 'blob:', ...MAP_SOURCES.img],
+          connectSrc: ["'self'", ...MAP_SOURCES.connect],
+          workerSrc: ["'self'", 'blob:'],
+        },
+      },
+    }),
+    compression(),
+  );
   app.use(
     '/api',
     rateLimit({
@@ -42,7 +71,10 @@ export function createApp(config = readConfig(), clientDist = builtClient) {
       message: { error: 'Too Many Requests' },
     }),
     cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
-    apiRouter(createSimulation(42, createServices(config)), config.TICK_MS),
+    apiRouter(createSimulation(42, createServices(config)), config.TICK_MS, {
+      disasters: extras.disasters ?? createDisasterFeed(),
+      mapsBrowserKey: extras.mapsBrowserKey ?? config.GOOGLE_MAPS_BROWSER_KEY,
+    }),
   );
 
   if (config.NODE_ENV === 'production') {

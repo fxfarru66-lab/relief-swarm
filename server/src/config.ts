@@ -20,6 +20,7 @@ const environment = z.object({
   STORE: z.enum(['memory', 'firestore']).default('memory'),
   TICK_MS: z.coerce.number().int().positive().max(2147483647).default(3000),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
+  GOOGLE_MAPS_BROWSER_KEY: z.string().optional(),
   GCP_PROJECT_ID: z.string().optional(),
   K_SERVICE: z.string().optional(),
 });

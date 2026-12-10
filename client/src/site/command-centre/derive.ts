@@ -1,4 +1,4 @@
-import type { LatLng, ServiceStatus, SimulationState, VehicleStatus } from '../../api/types';
+import type { ServiceStatus, SimulationState } from '../../api/types';
 
 export type RequestState = 'waiting' | 'assigned' | 'delivered';
 
@@ -42,20 +42,6 @@ export function kpis(state: SimulationState): Kpis {
   };
 }
 
-export const VEHICLE_STATUS: Record<VehicleStatus, { text: string; tone: string }> = {
-  idle: { text: 'Idle', tone: 'idle' },
-  enroute: { text: 'En route', tone: 'busy' },
-  delivering: { text: 'Delivering', tone: 'good' },
-  returning: { text: 'Returning', tone: 'idle' },
-  blocked: { text: 'Blocked by flood', tone: 'warn' },
-};
-
-export const REQUEST_STATUS: Record<RequestState, { text: string; tone: string }> = {
-  waiting: { text: 'Waiting', tone: 'warn' },
-  assigned: { text: 'Truck assigned', tone: 'busy' },
-  delivered: { text: 'Delivered', tone: 'good' },
-};
-
 /** Plain-language labels for the live integration status. */
 export function serviceChips(status: ServiceStatus | null) {
   const gemini = {
@@ -90,23 +76,6 @@ export function serviceChips(status: ServiceStatus | null) {
   ] as const;
 }
 
-/** Equirectangular projection of the scenario's area onto an SVG of width `width`. */
-export function projector(points: readonly LatLng[], width = 600, pad = 0.006) {
-  const lats = points.map((p) => p.lat);
-  const lngs = points.map((p) => p.lng);
-  const minLat = Math.min(...lats) - pad;
-  const maxLat = Math.max(...lats) + pad;
-  const minLng = Math.min(...lngs) - pad;
-  const maxLng = Math.max(...lngs) + pad;
-  const height = Math.round((width * (maxLat - minLat)) / (maxLng - minLng));
-  return {
-    width,
-    height,
-    x: (lng: number) => ((lng - minLng) / (maxLng - minLng)) * width,
-    y: (lat: number) => ((maxLat - lat) / (maxLat - minLat)) * height,
-  };
-}
-
 const IST = new Intl.DateTimeFormat('en-IN', {
   hour: '2-digit',
   minute: '2-digit',
@@ -129,17 +98,24 @@ export function sitrep(state: SimulationState): string[] {
   )[0];
   return [
     worst
-      ? `${worst.name}: flood severity ${worst.severity}/5 — ${worst.cause.toLowerCase()}.`
+      ? `${worst.name}: flood severity ${worst.severity}/5 — ${worst.cause.replace(/ \(alert: none\)/i, '').toLowerCase()}.`
       : 'No flood zones reported yet.',
     blocked
       ? `${blocked} of ${k.trucks} relief trucks are blocked by water.`
       : `All ${k.trucks} relief trucks have a dry road.`,
-    `${k.saferRoutes} delivery route${k.saferRoutes === 1 ? '' : 's'} planned around flooded roads.`,
+    `${k.saferRoutes} delivery route${k.saferRoutes === 1 ? '' : 's'} planned around hazards.`,
     `${delivered} of ${state.requests.length} relief requests delivered; ${k.peopleWaiting.toLocaleString('en-IN')} people still waiting.`,
     ...(wettest
       ? [
           `${wettest.name} holds the most drinking water (${(wettest.inventory.water ?? 0).toLocaleString('en-IN')} units).`,
         ]
       : []),
+    ...latestDecision(state),
   ];
+}
+
+/** The coordinator's most recent decision, so visitors see the agents acting. */
+function latestDecision(state: SimulationState): string[] {
+  const last = [...state.events].reverse().find((e) => e.kind === 'decision');
+  return last ? [`Latest decision (${clock(last.ts)} IST): ${last.message}`] : [];
 }

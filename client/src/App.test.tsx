@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from './App';
-import { FakeEventSource, makeState, STATUS } from './test/fixtures';
+import { DISASTERS, FakeEventSource, makeState, STATUS } from './test/fixtures';
 
 type Handler = (init?: RequestInit) => Response | Promise<Response>;
 
@@ -21,6 +21,8 @@ function stubFetch(routes: Record<string, Handler>) {
 const defaultRoutes = (): Record<string, Handler> => ({
   '/api/state': () => Response.json(makeState()),
   '/api/status': () => Response.json(STATUS),
+  '/api/disasters': () => Response.json(DISASTERS),
+  '/api/config': () => Response.json({ mapsKey: null }),
 });
 
 beforeEach(() => {
@@ -45,10 +47,11 @@ describe('ReliefSwarm site', () => {
         name: 'ReliefSwarm — Autonomous Emergency Response & Supply Chain Logistics Swarm',
       }),
     ).toBeTruthy();
-    expect(screen.getByText('Floods cut roads.')).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByText('Cyclones, floods and earthquakes cut roads.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Six agents. Six Google services.' })).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(12);
-    expect(await screen.findByText('People reached')).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Situation report' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Skip to the command centre' }).getAttribute('href'),
     ).toBe('#command-centre');
@@ -56,58 +59,65 @@ describe('ReliefSwarm site', () => {
     expect(await axe(container)).toHaveProperty('violations', []);
   });
 
-  it('shows KPIs, the map and the service status from the snapshot', async () => {
+  it('shows real disasters on the globe and flies to the one picked', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
+    expect(
+      await screen.findByText(/Live · GDACS · 2 disasters active, 1 orange or red/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Tropical cyclone · KAANI-26 · Orange alert/)).toBeTruthy();
+    const report = screen.getByRole('link', { name: 'GDACS report' });
+    expect(report.getAttribute('rel')).toBe('noreferrer');
 
-    const reached = (await screen.findByText('People reached')).closest('div');
-    expect(reached?.textContent).toContain('120');
-    expect(reached?.textContent).toContain('of 150');
-    expect(screen.getByRole('img', { name: /1 flood zone, 2 trucks \(1 blocked\)/ })).toBeTruthy();
-    expect(await screen.findByText('road-graph A*')).toBeTruthy();
-    expect(screen.getByText('off · rule engine')).toBeTruthy();
-    expect(screen.getByText('Dispatched Relief truck 1 for request-1.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Earthquake · Papua New Guinea' }));
+    expect(screen.getByText('Showing Earthquake, Earthquake in Papua New Guinea')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Chennai scenario' }));
+    expect(
+      screen.getByRole('button', { name: 'Chennai scenario' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Whole planet' }));
+    expect(screen.getByText('Showing the whole planet')).toBeTruthy();
   });
 
-  it('follows the live stream on its own, with no start button', async () => {
-    stubFetch(defaultRoutes());
+  it('still tells the story when the disaster feed is down', async () => {
+    stubFetch({ ...defaultRoutes(), '/api/disasters': () => new Response('', { status: 503 }) });
     render(<App />);
-    await screen.findByText('People reached');
-    expect(screen.queryByRole('button', { name: /start|pause|advance/i })).toBeNull();
-    const source = FakeEventSource.instances.at(-1);
-    expect(source?.url).toBe('/api/stream');
-
-    const flooded = makeState();
-    flooded.hazards = [{ ...flooded.hazards[0], severity: 5 }];
-    act(() => source?.emit('state', flooded));
-    expect(await screen.findByText(/Live · \d\d:\d\d/)).toBeTruthy();
-    expect(screen.getByText(/Adyar riverbank: flood severity 5\/5/)).toBeTruthy();
+    expect(
+      await screen.findByText('Live disaster feed unavailable — showing the scenario'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chennai scenario' })).toBeTruthy();
   });
 
-  it('reads out a situation report, stock and real helplines', async () => {
+  it('runs on its own and reads out a plain situation report', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
     const report = await screen.findByRole('region', { name: 'Situation report' });
+    expect(screen.queryByRole('button', { name: /start|pause|advance/i })).toBeNull();
     expect(within(report).getByText('1 of 2 relief trucks are blocked by water.')).toBeTruthy();
+    // Shown in the list and announced once through the polite live region.
     expect(
-      within(report).getByText(/1 of 2 relief requests delivered; 30 people still waiting/),
-    ).toBeTruthy();
-    const stock = screen.getByRole('table', { name: 'Warehouse stock (units)' });
-    expect(within(stock).getByRole('rowheader', { name: 'Guindy medical depot' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: '112' }).getAttribute('href')).toBe('tel:112');
-    expect(screen.getByRole('link', { name: '1070' })).toBeTruthy();
+      within(report).getAllByText(/Latest decision \(06:06 am IST\): Dispatched Relief truck 1/),
+    ).toHaveLength(2);
+
+    const source = FakeEventSource.instances.at(-1);
+    expect(source?.url).toBe('/api/stream');
+    const worse = makeState();
+    worse.hazards = [{ ...worse.hazards[0], severity: 5 }];
+    act(() => source?.emit('state', worse));
+    expect(await screen.findByText(/Live · \d\d:\d\d [ap]m IST/)).toBeTruthy();
+    expect(screen.getByText(/Adyar riverbank: flood severity 5\/5/)).toBeTruthy();
   });
 
-  it('offers the map as a table', async () => {
+  it('puts the scenario on a real map with a text alternative and legend', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Show as table' }));
-    const table = screen.getByRole('table', { name: 'Everything on the operations map' });
-    expect(within(table).getByRole('rowheader', { name: 'Adyar riverbank' })).toBeTruthy();
-    expect(within(table).getByText('Blocked by flood')).toBeTruthy();
+    const map = await screen.findByRole('img', { name: /Street map of south-west Chennai/ });
+    expect(map.getAttribute('aria-label')).toContain('2 trucks (1 blocked)');
+    expect(screen.getByRole('list', { name: 'Map legend' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('simulates heavier rain through the API', async () => {
+  it('simulates a stronger storm through the API', async () => {
     const fetchMock = stubFetch({
       ...defaultRoutes(),
       '/api/sim/escalate': () => {
@@ -117,8 +127,8 @@ describe('ReliefSwarm site', () => {
       },
     });
     render(<App />);
-    await screen.findByText('People reached');
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate heavier rain' }));
+    await screen.findByRole('region', { name: 'Situation report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate a stronger storm' }));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/sim/escalate',
@@ -164,12 +174,12 @@ describe('ReliefSwarm site', () => {
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/requests')).toBe(false);
   });
 
-  it('lets the visitor fly the globe to the affected area', () => {
+  it('lists real Indian emergency numbers', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Fly to the affected area' }));
-    expect(screen.getByText('Showing Chennai, India — flood-affected area')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Back to the whole planet' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '112' }).getAttribute('href')).toBe('tel:112');
+    expect(screen.getByRole('link', { name: '1070' })).toBeTruthy();
+    await screen.findByRole('region', { name: 'Situation report' });
   });
 
   it('explains when the server cannot be reached', async () => {

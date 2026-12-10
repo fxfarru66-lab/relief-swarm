@@ -1,81 +1,121 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SimulationState } from '../api/types';
 import { Globe } from '../components/globe/Globe';
-import { AFFECTED_AREA, markersFromState, type GlobeMarker } from '../components/globe/markers';
+import {
+  markersFromDisasters,
+  markersFromState,
+  SCENARIO_AREA,
+  type Disaster,
+  type GlobeFocus,
+  type GlobeMarker,
+} from '../components/globe/markers';
 import { useMoltenInk } from '../fx/useMoltenInk';
+import type { DisasterFeed } from '../hooks/useDisasters';
 import { Icon } from './Icon';
 import { MANIFESTO, TAGLINE, TILES, TITLE } from './content';
 import '../styles/hazard-ink.css';
 
 interface Props {
   state: SimulationState | null;
+  disasters: DisasterFeed | null;
   skipLoader: boolean;
   /** The command centre, rendered between the manifesto and the agents grid. */
   children: ReactNode;
 }
 
-/** Floating flood-warning sign: the hero's "gadget". */
-function FloodSign() {
+/**
+ * The hero's "gadget": a frosted-glass emblem with red-hot liquid glowing and
+ * slowly churning behind it, like the template's translucent gamepad.
+ */
+function LiquidBeacon() {
   return (
-    <svg viewBox="0 0 200 200">
-      <rect
-        x="30"
-        y="30"
-        width="140"
-        height="140"
-        rx="18"
-        transform="rotate(45 100 100)"
-        fill="#0d0d0d"
-      />
-      <rect
-        x="42"
-        y="42"
-        width="116"
-        height="116"
-        rx="11"
-        transform="rotate(45 100 100)"
-        fill="none"
-        stroke="#f6d400"
-        strokeWidth="5"
-      />
-      <path d="M76 106 100 84l24 22v16H76Z" fill="#f6d400" />
-      <path
-        d="M60 132q10-9 20 0t20 0 20 0 20 0M72 148q7-6 14 0t14 0 14 0"
-        fill="none"
-        stroke="#f6d400"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div className="beacon">
+      <div className="beacon-liquid">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="beacon-glass">
+        <svg viewBox="0 0 100 100">
+          <path
+            d="M50 14 88 80a4 4 0 0 1-3.5 6h-69A4 4 0 0 1 12 80Z"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="6"
+            strokeLinejoin="round"
+          />
+          <g fill="#fff">
+            <circle cx="50" cy="60" r="6" />
+            <circle cx="36" cy="72" r="4.5" />
+            <circle cx="64" cy="72" r="4.5" />
+            <circle cx="50" cy="42" r="4.5" />
+          </g>
+        </svg>
+      </div>
+    </div>
   );
 }
 
+/** "Flood in Malaysia" → "Flood · Malaysia"; named storms keep their name. */
+function chipName(e: Disaster) {
+  const place = e.name.includes(' in ') ? e.name.slice(e.name.lastIndexOf(' in ') + 4) : e.name;
+  const short = place.split(',')[0].trim();
+  return `${e.kind} · ${short.length > 22 ? `${short.slice(0, 21)}…` : short}`;
+}
+
+const DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const since = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : DAY.format(d);
+};
+
 /**
- * The one-page site in the Molten Ink layout: hero → live globe (grows full
- * bleed and flies to Chennai as you scroll) → problem statement → command
- * centre → agents & Google services → "Report a need".
+ * The one-page site in the Molten Ink layout: hero → live globe of real
+ * disasters (grows full bleed and flies to one as you scroll) → problem
+ * statement → command centre → agents & Google services → "Report a need".
  */
-export function InkPage({ state, skipLoader, children }: Props) {
-  const [focused, setFocused] = useState(false);
-  const focusedRef = useRef(false);
-  const setFocus = useCallback((on: boolean) => {
-    focusedRef.current = on;
-    setFocused(on);
+export function InkPage({ state, disasters, skipLoader, children }: Props) {
+  const events = useMemo(() => disasters?.events ?? [], [disasters]);
+  const choices = useMemo(
+    () => [
+      ...events.slice(0, 4).map((e) => ({
+        id: e.id,
+        name: chipName(e),
+        focus: { ...e, label: `${e.kind}, ${e.name}` },
+      })),
+      { id: 'scenario', name: 'Chennai scenario', focus: SCENARIO_AREA },
+    ],
+    [events],
+  );
+  const [chosen, setChosen] = useState<string | null>(null);
+  const picked = choices.find((c) => c.id === chosen) ?? choices[0];
+  const event = events.find((e) => e.id === picked.id);
+
+  const [flying, setFlying] = useState(false);
+  const flyingRef = useRef(false);
+  const setFly = useCallback((on: boolean) => {
+    flyingRef.current = on;
+    setFlying(on);
   }, []);
   // Hysteresis so the globe doesn't flip back and forth around one scroll position.
   const onReel = useCallback(
     (k: number) => {
-      if (k > 0.55 && !focusedRef.current) setFocus(true);
-      else if (k < 0.2 && focusedRef.current) setFocus(false);
+      if (k > 0.55 && !flyingRef.current) setFly(true);
+      else if (k < 0.2 && flyingRef.current) setFly(false);
     },
-    [setFocus],
+    [setFly],
   );
-  const ink = useMoltenInk({ skipLoader, onReel });
+  const ink = useMoltenInk({ skipLoader, tiles: TILES, onReel });
 
-  // A stable marker list that only changes when the hazards or warehouses do,
-  // so the globe doesn't rebuild its markers on every tick.
-  const markerJson = JSON.stringify(state ? markersFromState(state) : []);
+  // Stable marker list: only changes when hazards, warehouses or the feed do.
+  const markerJson = JSON.stringify([
+    ...markersFromDisasters(events),
+    ...(state ? markersFromState(state) : []),
+  ]);
   const markers = useMemo(() => JSON.parse(markerJson) as GlobeMarker[], [markerJson]);
+  const focus: GlobeFocus | null = flying ? picked.focus : null;
+  const serious = events.filter((e) => e.alert !== 'Green').length;
 
   return (
     <div ref={ink.root} className="ink-root">
@@ -83,37 +123,6 @@ export function InkPage({ state, skipLoader, children }: Props) {
         <div ref={ink.loader} className="ink-loader" aria-hidden="true">
           <canvas ref={ink.loaderCanvas} />
         </div>
-        <nav className="ink-nav" aria-label="Primary">
-          <a className="ink-logo" href="#top" aria-label="ReliefSwarm, back to top">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <g fill="currentColor">
-                <circle cx="12" cy="12" r="3.2" />
-                <circle cx="5" cy="5" r="3" />
-                <circle cx="19" cy="5" r="3" />
-                <circle cx="5" cy="19" r="3" />
-                <circle cx="19" cy="19" r="3" />
-              </g>
-            </svg>
-            <span aria-hidden="true">ReliefSwarm</span>
-          </a>
-          <ul className="ink-pills">
-            <li>
-              <a className="ink-pill" href="#live-map">
-                Live map
-              </a>
-            </li>
-            <li>
-              <a className="ink-pill" href="#command-centre">
-                Command centre
-              </a>
-            </li>
-            <li>
-              <a className="ink-pill" href="#agents">
-                Agents
-              </a>
-            </li>
-          </ul>
-        </nav>
         <div className="ink-head" id="top">
           <h1 className="ink-mark">
             <span className="sr-only">{TITLE}</span>
@@ -125,32 +134,13 @@ export function InkPage({ state, skipLoader, children }: Props) {
             </span>
           </h1>
           <p className="ink-tag">{TAGLINE}</p>
-          <a className="ink-cta" href="#command-centre">
+          <a className="ink-cta btn-siri" href="#command-centre">
             Open the command centre <span aria-hidden="true">→</span>
           </a>
         </div>
         <canvas ref={ink.ink} className="ink-inkc" aria-hidden="true" />
         <div ref={ink.gadget} className="ink-gadget" aria-hidden="true" style={{ opacity: 0 }}>
-          <FloodSign />
-        </div>
-        <div className="ink-cue" aria-hidden="true">
-          <svg width="40" height="70" viewBox="0 0 40 70">
-            <line
-              x1="20"
-              y1="0"
-              x2="20"
-              y2="44"
-              stroke="#0d0d0d"
-              strokeWidth="2"
-              strokeDasharray="2 5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M20 44 C34 48 38 60 28 66 C22 70 12 69 8 63 C3 55 9 47 20 44 Z"
-              fill="#0d0d0d"
-            />
-          </svg>
-          Scroll
+          <LiquidBeacon />
         </div>
       </header>
 
@@ -158,23 +148,50 @@ export function InkPage({ state, skipLoader, children }: Props) {
         <section ref={ink.reel} id="live-map" className="ink-reel" aria-labelledby="reel-title">
           <div className="ink-reel-pin">
             <div ref={ink.reelCard} className="ink-reel-card">
-              <Globe markers={markers} focus={focused ? AFFECTED_AREA : null} />
+              <Globe markers={markers} focus={focus} />
               <div className="ink-reel-cap">
-                <small>Live map · {focused ? 'Chennai, India' : 'Earth'}</small>
-                <h2 id="reel-title">Where the water rises.</h2>
+                <small>
+                  {disasters?.source === 'gdacs'
+                    ? `Live · GDACS · ${events.length} disasters active, ${serious} orange or red`
+                    : 'Live disaster feed unavailable — showing the scenario'}
+                </small>
+                <h2 id="reel-title">Disasters happening right now.</h2>
                 <p>
-                  Keep scrolling and the globe flies to the flooded city. Red marks the flood zones
-                  the Weather Sentinel raised; teal marks relief warehouses.
+                  {event
+                    ? `${event.kind} · ${event.name} · ${event.alert} alert · since ${since(event.from)}`
+                    : SCENARIO_AREA.label}
+                  {event?.report && (
+                    <>
+                      {' · '}
+                      <a href={event.report} target="_blank" rel="noreferrer">
+                        GDACS report
+                      </a>
+                    </>
+                  )}
                 </p>
-                <ul className="ink-legend" aria-label="Globe legend">
-                  <li style={{ ['--dot' as string]: '#ff3b30' }}>Flood zone</li>
-                  <li style={{ ['--dot' as string]: '#2dd4bf' }}>Warehouse</li>
-                </ul>
-                <button type="button" className="btn" onClick={() => setFocus(!focused)}>
-                  {focused ? 'Back to the whole planet' : 'Fly to the affected area'}
-                </button>
+                <div className="ink-chips" role="group" aria-label="Fly the globe to">
+                  {choices.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={flying && picked.id === c.id}
+                      onClick={() => {
+                        setChosen(c.id);
+                        setFly(true);
+                      }}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                  {flying && (
+                    <button type="button" className="chip" onClick={() => setFly(false)}>
+                      Whole planet
+                    </button>
+                  )}
+                </div>
                 <p className="sr-only" aria-live="polite">
-                  {focused ? `Showing ${AFFECTED_AREA.label}` : 'Showing the whole planet'}
+                  {focus ? `Showing ${focus.label}` : 'Showing the whole planet'}
                 </p>
               </div>
             </div>
@@ -201,18 +218,19 @@ export function InkPage({ state, skipLoader, children }: Props) {
                 </span>
               ))}
             </p>
-            <p className="ink-context">
-              Chennai has flooded again and again — in 2015, and after Cyclone Michaung in December
-              2023 — with roads cut while supplies waited in warehouses. ReliefSwarm replays a
-              monsoon flood over the city&apos;s south-west, from Guindy to Adyar, to show how the
-              agents respond.
+            <p className="ink-context" data-reveal="">
+              When a disaster strikes, relief rarely fails for lack of supplies — it fails because
+              roads close, trucks get stuck and nobody sees the whole picture. The command centre
+              below replays one response end to end: a cyclone flooding south-west Chennai, as
+              Cyclone Michaung did in December 2023.
             </p>
           </div>
         </section>
 
         {children}
 
-        <section id="agents" className="ink-works" aria-labelledby="agents-title">
+        <section ref={ink.works} id="agents" className="ink-works" aria-labelledby="agents-title">
+          <canvas ref={ink.worksCanvas} className="ink-works-c" aria-hidden="true" />
           <h2 id="agents-title">Six agents. Six Google services.</h2>
           <p>
             Each agent owns one part of the problem statement. Google Cloud gives them a brain, eyes
@@ -242,8 +260,8 @@ export function InkPage({ state, skipLoader, children }: Props) {
         </h2>
         <div className="ink-foot-row">
           <span>Built with Gemini, Google Maps Platform, Cloud Run and Firestore</span>
+          <span>Live disasters: GDACS (UN/EU)</span>
           <span>Emergency in India: call 112</span>
-          <span>© 2026 ReliefSwarm</span>
         </div>
       </footer>
     </div>

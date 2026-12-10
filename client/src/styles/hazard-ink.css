@@ -1,4 +1,5 @@
-/* Hazard Ink — layout ported from the Molten Ink template (MIT, Kedhareswer Naidu). */
+/* Hazard Ink — layout ported from the Molten Ink template (MIT,
+Kedhareswer Naidu). */
 
 .ink-root {
   position: relative;
@@ -30,55 +31,58 @@
   height: 100%;
   display: block;
 }
-.ink-nav {
+.ink-head {
   position: absolute;
-  inset: 0 0 auto;
-  z-index: 20;
+  z-index: 1;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: 18%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: clamp(14px, 2vw, 26px) var(--gutter);
+  flex-direction: column;
+  align-items: flex-start;
 }
-.ink-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-.ink-logo svg {
-  width: 22px;
-  height: 22px;
-}
-.ink-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.ink-mark {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.08em;
+  line-height: 0.86;
+  white-space: nowrap;
+  font-weight: 800;
 }
-.ink-pill {
-  display: inline-block;
-  font-size: 12px;
+.ink-name {
+  font-weight: 800;
+  font-size: clamp(56px, 10vw, 180px);
+  letter-spacing: -0.065em;
+}
+.ink-script {
+  font-family: var(--script);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink);
-  text-decoration: none;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 7px 13px;
-  transition:
-    background 0.25s,
-    color 0.25s;
+  font-size: clamp(52px, 9vw, 160px);
+  letter-spacing: -0.02em;
+  line-height: 0.7;
+  padding: 0 0.14em;
+  margin: 0 -0.14em;
+  mask-image: linear-gradient(90deg, #000 var(--w, 100%), transparent calc(var(--w, 100%) + 6%));
 }
-.ink-pill:hover {
-  background: var(--ink);
-  color: var(--yellow);
+.ink-tag {
+  max-width: 34ch;
+  margin: calc(clamp(56px, 10vw, 180px) * 0.26 + 10px) 0 0;
+  font-size: clamp(13px, 1.1vw, 16px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+.ink-cta {
+  margin-top: 22px;
+}
+.ink-inkc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .ink-head {
   position: absolute;
@@ -151,28 +155,13 @@
   width: clamp(140px, 17vw, 270px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 25%));
+  filter: none;
   pointer-events: none;
 }
 .ink-gadget svg {
   width: 100%;
   height: 100%;
   display: block;
-}
-.ink-cue {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: 3%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
 /* ── Showreel → live globe ────────────────────────────── */
@@ -195,7 +184,7 @@
   color: #fff;
   will-change: clip-path;
 }
-.ink-reel-card .dot-globe,
+.ink-reel-card .earth-globe,
 .ink-reel-card .globe-fallback {
   position: absolute;
   inset: 0;
@@ -237,48 +226,6 @@
   margin: 0;
   color: #e6e4dc;
   text-shadow: 0 1px 8px #000;
-}
-.ink-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-}
-.ink-legend li::before {
-  content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--dot);
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: 2px solid currentColor;
-  background: transparent;
-  color: inherit;
-  font-weight: 750;
-  cursor: pointer;
-}
-.btn-solid {
-  background: var(--yellow);
-  border-color: var(--yellow);
-  color: var(--ink);
-}
-.btn:hover {
-  filter: brightness(1.12);
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 /* ── Manifesto ────────────────────────────────────────── */
@@ -366,6 +313,7 @@
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -484,9 +432,6 @@
 }
 
 @media (max-width: 720px) {
-  .ink-pills {
-    display: none;
-  }
   .ink-manifesto span:first-child i {
     padding-left: 0;
   }
@@ -529,8 +474,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ink-card svg,
-  .ink-pill {
+  .ink-card svg {
     transition: none;
   }
 }
@@ -542,9 +486,116 @@
   font-weight: 550;
 }
 .ink-card {
-  transition: background 0.3s;
-  border-radius: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 32px;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .ink-card:hover {
-  background: rgb(13 13 13 / 6%);
+  transform: translateY(-4px);
+}
+
+.ink-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ink-reel-cap a {
+  color: var(--yellow);
+}
+.ink-reel-card {
+  border-radius: clamp(20px, 3vw, 44px);
+}
+.ink-reel-card .earth-globe {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+/* Hero emblem: frosted glass over glowing, churning liquid. */
+.beacon {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.beacon-liquid {
+  position: absolute;
+  inset: 8%;
+  border-radius: 30%;
+  filter: blur(18px) saturate(1.3);
+}
+.beacon-liquid i {
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  animation: beacon-churn 7s ease-in-out infinite alternate;
+}
+.beacon-liquid i:nth-child(1) {
+  left: 0;
+  top: 4%;
+  background: #ff2d2d;
+}
+.beacon-liquid i:nth-child(2) {
+  right: 0;
+  top: 18%;
+  background: #ff7a00;
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+.beacon-liquid i:nth-child(3) {
+  left: 18%;
+  bottom: 0;
+  background: #ff2d95;
+  animation-duration: 8s;
+  animation-delay: -5s;
+}
+.beacon-liquid i:nth-child(4) {
+  left: 30%;
+  top: 30%;
+  width: 40%;
+  height: 40%;
+  background: #ffd60a;
+  animation-duration: 6s;
+  animation-delay: -2s;
+}
+@keyframes beacon-churn {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(18%, -12%) scale(1.15);
+  }
+  66% {
+    transform: translate(-14%, 16%) scale(0.9);
+  }
+  100% {
+    transform: translate(10%, 8%) scale(1.1);
+  }
+}
+.beacon-glass {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgb(255 255 255 / 55%);
+  border-radius: 30%;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 45%), rgb(255 255 255 / 6%) 45%), rgb(255 60 40 / 10%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 70%),
+    inset 0 -14px 30px rgb(120 0 0 / 25%),
+    0 30px 60px rgb(160 20 0 / 35%);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+}
+.beacon-glass svg {
+  width: 52%;
+  height: 52%;
+  filter: drop-shadow(0 2px 6px rgb(120 0 0 / 45%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .beacon-liquid i {
+    animation: none;
+  }
 }

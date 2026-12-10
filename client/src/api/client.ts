@@ -5,6 +5,7 @@ import {
   type ServiceStatus,
   type SimulationState,
 } from './types';
+import type { DisasterFeed } from '../hooks/useDisasters';
 
 export class ApiError extends Error {
   constructor(
@@ -42,7 +43,8 @@ async function expectState(promise: Promise<unknown>): Promise<SimulationState> 
 export const api = {
   state: (signal?: AbortSignal) => expectState(call('/api/state', { signal })),
   status: (signal?: AbortSignal) => call<ServiceStatus>('/api/status', { signal }),
-  tick: () => expectState(call('/api/sim/tick', post())),
   escalate: () => expectState(call('/api/sim/escalate', post())),
   addRequest: (input: RequestInput) => call<ReliefRequest>('/api/requests', post(input)),
+  disasters: (signal?: AbortSignal) => call<DisasterFeed>('/api/disasters', { signal }),
+  config: (signal?: AbortSignal) => call<{ mapsKey: string | null }>('/api/config', { signal }),
 };

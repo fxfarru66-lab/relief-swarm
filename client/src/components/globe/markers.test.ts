@@ -2,51 +2,77 @@ import { expect, it } from 'vitest';
 import {
   centroid,
   describeMarkers,
+  markerColor,
   markerRadius,
+  markersFromDisasters,
   markersFromState,
-  supportsWebGL,
+  toVector,
+  type Disaster,
+  type GlobeMarker,
 } from './markers';
 
-const square = [
-  { lat: 2, lng: 6 },
-  { lat: 4, lng: 6 },
-  { lat: 4, lng: 8 },
-  { lat: 2, lng: 8 },
-];
-const hazard = { id: 'flood', kind: 'hazard' as const, lat: 3, lng: 7, severity: 2 };
-const warehouse = { id: 'depot', kind: 'warehouse' as const, lat: 5, lng: 9 };
+const quake: Disaster = {
+  id: 'EQ-1',
+  type: 'EQ',
+  kind: 'Earthquake',
+  name: 'Earthquake in Papua New Guinea',
+  alert: 'Orange',
+  lat: -9.9,
+  lng: 154.2,
+  from: '2026-12-06',
+  to: '2026-12-06',
+};
 
-it('finds the centre of a square', () => {
-  expect(centroid(square)).toEqual({ lat: 3, lng: 7 });
-});
-
-it('rejects an empty polygon', () => {
+it('averages polygon vertices and rejects empty polygons', () => {
+  expect(
+    centroid([
+      { lat: 0, lng: 0 },
+      { lat: 2, lng: 4 },
+    ]),
+  ).toEqual({ lat: 1, lng: 2 });
   expect(() => centroid([])).toThrow();
 });
 
-it('pins hazards at their centroid with severity and warehouses at supplier locations', () => {
-  const markers = markersFromState({
-    hazards: [{ id: 'flood', polygon: square, severity: 2 }],
-    suppliers: [{ id: 'depot', location: { lat: 5, lng: 9 } }],
+it('turns live disasters and the scenario into labelled markers', () => {
+  expect(markersFromDisasters([quake])).toEqual([
+    {
+      id: 'EQ-1',
+      lat: -9.9,
+      lng: 154.2,
+      kind: 'disaster',
+      label: 'Earthquake: Earthquake in Papua New Guinea',
+      alert: 'Orange',
+    },
+  ]);
+  const scenario = markersFromState({
+    hazards: [{ id: 'h', name: 'Adyar', severity: 4, polygon: [{ lat: 13, lng: 80 }] }],
+    suppliers: [{ id: 's', name: 'Guindy depot', location: { lat: 13.01, lng: 80.2 } }],
   });
-  expect(markers).toHaveLength(2);
-  expect(markers).toEqual(expect.arrayContaining([hazard, warehouse]));
+  expect(scenario.map((m) => [m.kind, m.label])).toEqual([
+    ['scenario', 'Adyar'],
+    ['warehouse', 'Guindy depot'],
+  ]);
 });
 
-it('increases hazard radius with severity and keeps warehouse radius fixed', () => {
-  expect(markerRadius({ ...hazard, severity: 5 })).toBeGreaterThan(markerRadius(hazard));
-  expect(markerRadius({ ...warehouse, severity: 5 })).toBe(markerRadius(warehouse));
+it('draws worse alerts larger and in alert colours', () => {
+  const [orange] = markersFromDisasters([quake]);
+  const red: GlobeMarker = { ...orange, alert: 'Red' };
+  expect(markerRadius(red)).toBeGreaterThan(markerRadius(orange));
+  expect(markerColor(red)).toBe('#ff3b30');
+  expect(markerColor(orange)).toBe('#ff9f0a');
 });
 
-it('uses singular and plural marker names', () => {
-  expect(describeMarkers([hazard, warehouse, warehouse])).toBe(
-    '1 active flood zone and 2 relief warehouses marked',
+it('describes the globe for screen readers', () => {
+  const [orange] = markersFromDisasters([quake]);
+  expect(describeMarkers([orange, { ...orange, id: 'x', alert: 'Green' }])).toBe(
+    '2 live disasters worldwide (1 orange or red alert), plus 0 hazard zones in the Chennai scenario',
   );
-  expect(describeMarkers([hazard, hazard, warehouse])).toBe(
-    '2 active flood zones and 1 relief warehouse marked',
-  );
 });
 
-it('reports no WebGL support in jsdom', () => {
-  expect(supportsWebGL()).toBe(false);
+it('places lat/lng on the sphere where the texture puts them', () => {
+  const [x, y, z] = toVector(90, 0, 100);
+  expect(y).toBeCloseTo(100);
+  expect(Math.hypot(x, z)).toBeCloseTo(0);
+  const p = toVector(13, 80, 100);
+  expect(Math.hypot(...p)).toBeCloseTo(100);
 });

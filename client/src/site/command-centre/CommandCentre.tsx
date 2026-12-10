@@ -1,29 +1,32 @@
+import { lazy, Suspense } from 'react';
 import type { Swarm } from '../../hooks/useSwarm';
-import { Icon } from '../Icon';
 import { Helplines } from '../Helplines';
-import { clock, kpis, serviceChips, sitrep } from './derive';
-import { OpsMap } from './OpsMap';
+import { Icon } from '../Icon';
+import { clock, serviceChips, sitrep } from './derive';
 import { RequestForm } from './RequestForm';
-import { SwarmFeed } from './SwarmFeed';
-import { FleetTable, RequestsTable, WarehouseTable } from './Tables';
 import '../../styles/command-centre.css';
 
-/** The live dashboard: what the swarm sees, decides and does. It runs by itself. */
+// Leaflet and the Google Maps loader are only fetched with the map itself.
+const LiveMap = lazy(() => import('./LiveMap'));
+
+/** The live response: what the swarm sees and does, in plain words and on a real map. */
 export function CommandCentre({ swarm }: { swarm: Swarm }) {
-  const { state, status, feed, connection, error } = swarm;
-  const k = state ? kpis(state) : null;
+  const { state, status, connection, error } = swarm;
   const live = connection === 'live';
+  const report = state ? sitrep(state) : [];
+  const latest = report.at(-1)?.startsWith('Latest decision') ? report.at(-1) : '';
 
   return (
     <section id="command-centre" className="cc" aria-labelledby="cc-title">
       <div className="cc-inner">
-        <div className="cc-head">
+        <div className="cc-head" data-reveal="">
           <div>
-            <p className="cc-kicker">Command centre · simulated monsoon flood, south Chennai</p>
-            <h2 id="cc-title">Chennai flood response</h2>
+            <p className="cc-kicker">Command centre · simulated scenario</p>
+            <h2 id="cc-title">Chennai cyclone response</h2>
             <p>
-              Every few seconds the agents read the rain, check every truck, pick the nearest
-              stocked warehouse and dispatch relief on a dry road. Nobody presses a button.
+              Every few seconds the agents read the weather, check every truck, pick the nearest
+              stocked warehouse and send relief down a road that is still open. Nobody presses a
+              button.
             </p>
           </div>
           <div className="cc-controls">
@@ -36,11 +39,11 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
             </span>
             <button
               type="button"
-              className="btn btn-solid"
+              className="btn-siri"
               onClick={() => void swarm.escalate()}
               disabled={!state}
             >
-              Simulate heavier rain
+              Simulate a stronger storm
             </button>
           </div>
         </div>
@@ -50,62 +53,27 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
           </p>
         )}
 
-        {k && state ? (
+        {state ? (
           <>
-            <section className="cc-panel cc-sitrep" aria-labelledby="sitrep-title">
+            <section className="cc-panel cc-sitrep" aria-labelledby="sitrep-title" data-reveal="">
               <h3 id="sitrep-title">Situation report</h3>
               <ul>
-                {sitrep(state).map((line) => (
+                {report.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+              <p className="sr-only" aria-live="polite">
+                {latest}
+              </p>
             </section>
-
-            <dl className="cc-kpis">
-              <div className="cc-kpi">
-                <dt>People reached</dt>
-                <dd>
-                  {k.peopleReached.toLocaleString('en-IN')}
-                  <small>of {(k.peopleReached + k.peopleWaiting).toLocaleString('en-IN')}</small>
-                </dd>
-              </div>
-              <div className="cc-kpi">
-                <dt>Deliveries done</dt>
-                <dd>
-                  {k.delivered}
-                  <small>of {k.orders} orders</small>
-                </dd>
-              </div>
-              <div className="cc-kpi">
-                <dt>Trucks moving</dt>
-                <dd>
-                  {k.trucksMoving}
-                  <small>of {k.trucks}</small>
-                </dd>
-              </div>
-              <div className="cc-kpi">
-                <dt>Flood zones</dt>
-                <dd>
-                  {k.hazards}
-                  <small>worst {k.maxSeverity}/5</small>
-                </dd>
-              </div>
-              <div className="cc-kpi">
-                <dt>Routes around floods</dt>
-                <dd>{k.saferRoutes}</dd>
-              </div>
-            </dl>
-
-            <div className="cc-grid">
-              <OpsMap state={state} />
-              <SwarmFeed events={feed} />
+            <div data-reveal="">
+              <Suspense fallback={<p className="cc-panel">Loading the map…</p>}>
+                <LiveMap state={state} />
+              </Suspense>
             </div>
-            <div className="cc-grid">
-              <FleetTable state={state} />
-              <RequestsTable state={state} />
+            <div data-reveal="">
+              <RequestForm onCreated={() => void swarm.refresh()} />
             </div>
-            <WarehouseTable state={state} />
-            <RequestForm onCreated={() => void swarm.refresh()} />
           </>
         ) : (
           <p className="cc-empty">
@@ -115,7 +83,7 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
           </p>
         )}
 
-        <ul className="cc-chips" aria-label="Google services in use">
+        <ul className="cc-chips" aria-label="Google services in use" data-reveal="">
           {serviceChips(status).map((c) => (
             <li key={c.name} className="cc-chip">
               <Icon name={c.icon} />
