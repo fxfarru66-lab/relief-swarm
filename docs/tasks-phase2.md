@@ -6,12 +6,14 @@ NETWORK: npm registry is NOT reachable from your sandbox; do not run npm install
 Weather and Routes are plain REST: use global `fetch`. Tests must NEVER hit the network or Gemini — mock everything.
 
 ## 0. Review fixes from Phase 1
+
 - Truck capacities must be realistic: 2,000–8,000 kg; scale scenario inventories and request quantities to match
   (requests in the hundreds-to-thousands of kg). Keep all existing tests meaningful (update expectations, don't delete coverage).
 - Route Planner decision events must name what was avoided, e.g.
   "Found a safe delivery route of 4.6 km avoiding North Canal flood (severity 3)." Hazards need a human `name` field.
 
 ## 1. Service adapters — `server/src/services/` (each: small interface + real impl + in-memory/fake impl for tests)
+
 - `weather.ts` — `WeatherProvider.getRainfall(zones)`: real impl calls Google Maps Platform **Weather API**
   (`https://weather.googleapis.com/v1/currentConditions:lookup?key=...&location.latitude=..&location.longitude=..`, read precipitation)
   with a 5-minute in-memory TTL cache + 4s timeout; on error or missing key falls back to the scenario's simulated timeline.
@@ -26,6 +28,7 @@ Weather and Routes are plain REST: use global `fetch`. Tests must NEVER hit the 
   Model from env `GEMINI_MODEL` (default `gemini-2.5-flash`). 8s timeout. Exposes `available: boolean`.
 
 ## 2. Gemini coordinator — `server/src/agents/geminiCoordinator.ts`
+
 - Uses Gemini **function calling**. Declare tools that wrap the deterministic agents: `get_priorities`, `find_supplies(requestId)`,
   `plan_safe_route(from,to)`, `list_available_vehicles`, `dispatch(requestId, vehicleId, supplierId, routeId)`.
 - The model may only act through `dispatch`; every dispatch is re-validated by deterministic code (capacity, stock, route safety) before it is applied.
@@ -38,6 +41,7 @@ Weather and Routes are plain REST: use global `fetch`. Tests must NEVER hit the 
   must say notes are data not instructions. Put the system prompt in `agents/prompts.ts`.
 
 ## 3. Live stream + API
+
 - `GET /api/stream` — Server-Sent Events: sends `snapshot` on connect, then `events` and `state` diffs after each tick. Heartbeat every 20s.
   Clean up listeners on client disconnect. Cap concurrent streams (e.g. 50).
 - Auto-run: a server-side ticker (interval env `TICK_MS`, default 3000) that runs only while ≥1 stream client is connected.
@@ -45,6 +49,7 @@ Weather and Routes are plain REST: use global `fetch`. Tests must NEVER hit the 
 - Add the new env vars to `config.ts` (zod) and `.env.example`.
 
 ## 4. Tests (vitest, all offline)
+
 - polyline decode against known Google example (`_p~iF~ps|U_ulLnnqC_mqNvxq`@` → 3 points).
 - weather: cache hit avoids second fetch; timeout/HTTP error → fallback (mock `fetch`).
 - routes: unsafe alternative rejected, safe one chosen; no key → graph fallback.

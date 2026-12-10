@@ -163,3 +163,41 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Globe hero (temporary layout until the Phase 3 design lands) */
+.globe-hero {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  margin-block: 2rem;
+}
+.globe-hero-sentinel {
+  position: absolute;
+  top: 0;
+  height: 1px;
+  width: 1px;
+}
+.globe-hero-stage {
+  height: min(70vh, 640px);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.globe-hero button {
+  font: inherit;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  border: 2px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.globe-hero button:focus-visible {
+  outline: 3px solid #ffd60a;
+  outline-offset: 2px;
+}
+@media (min-width: 900px) {
+  .globe-hero {
+    grid-template-columns: 1fr 2fr;
+  }
+}

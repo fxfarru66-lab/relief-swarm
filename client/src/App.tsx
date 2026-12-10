@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GlobeHero } from './components/globe/GlobeHero';
 
 const capabilities = [
   ['Weather Sentinel and Fleet Tracker', 'monitors weather conditions and vehicle locations'],
@@ -40,6 +41,7 @@ export function App() {
       </header>
       <main id="main" className="frame" tabIndex={-1}>
         <h1>Autonomous Emergency Response &amp; Supply Chain Logistics Swarm</h1>
+        <GlobeHero />
         <section aria-labelledby="agents">
           <h2 id="agents">A collaborative network of specialised AI agents</h2>
           <p className="section-note">Planned capabilities for disaster relief operations</p>

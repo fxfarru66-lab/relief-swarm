@@ -6,20 +6,20 @@ Independent checks passed for server and Vite config syntax, all seven JSON conf
 
 ### Files created
 
-| Location | Files |
-|---|---|
-| Root | [README.md](E:/relief-swarm/README.md), [Dockerfile](E:/relief-swarm/Dockerfile), `package.json`, `eslint.config.js`, `.prettierrc.json`, `.dockerignore`, `.env.example` |
-| `client/` | `package.json`, `index.html`, `tsconfig.json`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/styles/tokens.css` |
-| `server/` | `package.json`, `tsconfig.json`, `tsconfig.build.json`, `src/app.ts`, `src/index.ts`, `src/config.ts`, `src/lib/logger.ts`, `test/health.test.ts` |
+| Location  | Files                                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root      | [README.md](E:/relief-swarm/README.md), [Dockerfile](E:/relief-swarm/Dockerfile), `package.json`, `eslint.config.js`, `.prettierrc.json`, `.dockerignore`, `.env.example` |
+| `client/` | `package.json`, `index.html`, `tsconfig.json`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/styles/tokens.css`                               |
+| `server/` | `package.json`, `tsconfig.json`, `tsconfig.build.json`, `src/app.ts`, `src/index.ts`, `src/config.ts`, `src/lib/logger.ts`, `test/health.test.ts`                         |
 
 ### Command results
 
-| Command | Exit | Terminal diagnostic |
-|---|---:|---|
-| `npm install` | 1 | `npm error FetchError: request to https://registry.npmjs.org/@eslint%2fjs failed, reason:` followed by `code: 'EACCES'` |
-| `npm run lint` | 1 | `'eslint' is not recognized as an internal or external command,` |
-| `npm test` | 1 | `'vitest' is not recognized as an internal or external command,` in both workspaces |
-| `npm run build` | 1 | `'tsc' is not recognized as an internal or external command,` in both workspaces |
+| Command         | Exit | Terminal diagnostic                                                                                                     |
+| --------------- | ---: | ----------------------------------------------------------------------------------------------------------------------- |
+| `npm install`   |    1 | `npm error FetchError: request to https://registry.npmjs.org/@eslint%2fjs failed, reason:` followed by `code: 'EACCES'` |
+| `npm run lint`  |    1 | `'eslint' is not recognized as an internal or external command,`                                                        |
+| `npm test`      |    1 | `'vitest' is not recognized as an internal or external command,` in both workspaces                                     |
+| `npm run build` |    1 | `'tsc' is not recognized as an internal or external command,` in both workspaces                                        |
 
 <details>
 <summary>Exact terminal output for all four commands</summary>
@@ -29,7 +29,7 @@ Independent checks passed for server and Vite config syntax, all seven JSON conf
 ```text
 npm error code EACCES
 npm error errno EACCES
-npm error FetchError: request to https://registry.npmjs.org/@eslint%2fjs failed, reason: 
+npm error FetchError: request to https://registry.npmjs.org/@eslint%2fjs failed, reason:
 npm error     at ClientRequest.<anonymous> (C:\Program Files\nodejs\node_modules\npm\node_modules\minipass-fetch\lib\index.js:130:14)
 npm error     at ClientRequest.emit (node:events:514:28)
 npm error     at emitErrorEvent (node:_http_client:114:11)

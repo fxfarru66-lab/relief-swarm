@@ -3,6 +3,7 @@
 Read AGENTS.md and docs/PLAN.md first. Work only inside this repo. Do NOT create git branches. Do not commit; Claude reviews and commits.
 
 Build the project skeleton:
+
 1. Root `package.json` with npm workspaces `client` and `server`; root scripts: `dev` (runs both), `build`, `test`, `lint`, `format`, `start` (runs built server). Node >=20 engines field.
 2. `server/`: TypeScript strict, Express app split into `src/app.ts` (exports createApp) and `src/index.ts` (listens on process.env.PORT || 8080). Add helmet, compression, express-rate-limit on /api, CORS restricted via env ALLOWED_ORIGIN, JSON body limit 100kb, pino logger (JSON, Cloud Logging friendly). Route `GET /api/health` -> {status:"ok"}. In production serve `client/dist` statically with SPA fallback. Central error handler that never leaks stack traces. A `src/config.ts` that reads env with zod validation.
 3. `client/`: Vite + React 18 + TypeScript strict. Minimal accessible shell: <header>, skip link, <main id="main">, <footer>; a page titled "ReliefSwarm — Autonomous Emergency Response & Supply Chain Logistics Swarm" that fetches /api/health and shows status. Dark theme CSS variables in `src/styles/tokens.css` (WCAG AA contrast). Vite dev proxy /api -> localhost:8080.

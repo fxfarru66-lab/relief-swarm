@@ -1,7 +1,7 @@
 # Codex task — Phase 3: the frontend (dark emergency control room)
 
 Read AGENTS.md and docs/PLAN.md first. Work only inside `client/` (plus README screenshots section if useful). No git branches, no commits.
-NETWORK: npm is NOT reachable; do not run npm install. Already installed in `client`: `cobe` (v2, WebGL globe, ~5 KB),
+NETWORK: npm is NOT reachable; do not run npm install. Already installed in `client`: `three` r158 (globe, already built in components/globe),
 `@vis.gl/react-google-maps` (v1), `vitest-canvas-mock` (dev). React 18, Vite, TS strict.
 Be economical: reuse components, no new dependencies, no lorem text, no placeholder TODOs.
 
@@ -15,7 +15,7 @@ Be economical: reuse components, no new dependencies, no lorem text, no placehol
 ## Layout (one page, semantic, keyboard-first)
 
 1. **Hero** — headline uses the exact phrase "Autonomous Emergency Response & Supply Chain Logistics Swarm"; sub-line paraphrases the problem
-   statement. A `cobe` globe focused on Chennai with markers for hazard zones (red, sized by severity) and warehouses (teal). Lazy-load the globe
+   statement. The existing `GlobeHero` (components/globe, three.js, already built) focused on Chennai with markers for hazard zones (red, sized by severity) and warehouses (teal). Lazy-load the globe
    component (`React.lazy`); render a static SVG/gradient fallback when `prefers-reduced-motion: reduce` or WebGL unavailable. CTA buttons:
    "Start live scenario" (opens stream) and "Escalate storm".
 2. **Integration strip** — chips from `/api/status`: Gemini (off/standby/live/fallback), Weather, Routes, Store. Plain text labels, not colour-only.

@@ -1,10 +1,10 @@
 Phase 1 is complete on `main` and ready for Claude’s review. The simulator reroutes active deliveries when a storm closes a road and preserves their reserved cargo. Across 20 seeds, all 160 relief requests were fulfilled, and all 856 vehicle movements cleared the active flood zones and their severity buffers.
 
-| Command | Final result |
-|---|---|
-| `npm run lint` | Passed ESLint and Prettier |
-| `npm test` | Passed all 60 tests across 12 files, with 56 server tests and 4 client tests |
-| `npm run build` | Passed for both client and server |
+| Command         | Final result                                                                 |
+| --------------- | ---------------------------------------------------------------------------- |
+| `npm run lint`  | Passed ESLint and Prettier                                                   |
+| `npm test`      | Passed all 60 tests across 12 files, with 56 server tests and 4 client tests |
+| `npm run build` | Passed for both client and server                                            |
 
 **Files created**
 

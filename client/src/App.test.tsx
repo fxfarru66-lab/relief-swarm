@@ -10,7 +10,8 @@ afterEach(() => {
 
 describe('ReliefSwarm shell', () => {
   it('reports API health and has no detectable accessibility violations', async () => {
-    const fetchHealth = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
+    // A fresh Response per call: the health check and the globe's state request each read a body.
+    const fetchHealth = vi.fn(() => Promise.resolve(Response.json({ status: 'ok' })));
     vi.stubGlobal('fetch', fetchHealth);
     const { container } = render(<App />);
 

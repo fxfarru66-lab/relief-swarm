@@ -5,6 +5,7 @@ NETWORK: npm registry is NOT reachable from your sandbox. Do not run npm install
 (zod, express, vitest, supertest, pino...). Implement geometry yourself (no turf). If you truly need a package, list it in your final message instead.
 
 ## Build in `server/src/`
+
 1. `domain/types.ts` — zod schemas + inferred types: LatLng, HazardZone {id, polygon: LatLng[], severity 1-5, cause, updatedAt},
    Vehicle {id, label, position, status: idle|enroute|delivering|returning|blocked, capacityKg, loadKg, routeId?},
    Supplier {id, name, location, inventory: Record<SupplyItem, number>}, SupplyItem enum (water, food, medical, blankets, fuel),
@@ -25,6 +26,7 @@ NETWORK: npm registry is NOT reachable from your sandbox. Do not run npm install
 6. Routes: `GET /api/state` (current snapshot), `POST /api/sim/tick`, `POST /api/sim/escalate`, `POST /api/requests` (zod-validated body; 400 with field errors on bad input). Keep app.ts thin: put routers in `routes/`.
 
 ## Tests in `server/test/` (vitest)
+
 - geo: known point-in-polygon cases, segment crossing, haversine Chennai->Bengaluru ≈ 290 km ±10.
 - one file per agent with meaningful cases (e.g. route planner avoids a hazard that blocks the direct path; returns null when fully cut off;
   supply scout partial fill; needs assessor ordering; weather thresholds; fleet blocked when entering hazard).
