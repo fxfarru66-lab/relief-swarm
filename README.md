@@ -6,6 +6,8 @@
 > around affected areas, and **autonomously coordinates relief orders and deliveries** through a
 > **collaborative network of specialised AI agents**.
 
+**Live on Google Cloud Run:** https://relief-swarm-735732153421.asia-south1.run.app (Mumbai, `asia-south1`; Gemini key from Secret Manager)
+
 ## What it does
 
 ReliefSwarm is for any disaster that cuts roads: cyclones, floods, earthquakes, wildfires and volcanic eruptions.
