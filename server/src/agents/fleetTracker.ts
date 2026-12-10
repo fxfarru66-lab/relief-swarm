@@ -2,6 +2,14 @@ import type { HazardZone, Route, Vehicle } from '../domain/types.js';
 import { pathIntersectsAnyHazard, roadClearanceKmPerLevel, samePosition } from '../lib/geo.js';
 import { agentEvent } from './event.js';
 
+// A Google road polyline can pass the same junction twice.
+export function vehicleRouteIndex(vehicle: Vehicle, route: Route) {
+  const index = vehicle.routeIndex;
+  if (index !== undefined && route.path[index] && samePosition(route.path[index], vehicle.position))
+    return index;
+  return route.path.findIndex((p) => samePosition(p, vehicle.position));
+}
+
 // The simulator advances one road segment per tick. The caller handles pickup and delivery on arrival.
 export function fleetTracker(
   vehicle: Vehicle,
@@ -9,7 +17,7 @@ export function fleetTracker(
   hazards: readonly HazardZone[],
   ts: string,
 ) {
-  const index = route.path.findIndex((p) => samePosition(p, vehicle.position));
+  const index = vehicleRouteIndex(vehicle, route);
   const next = route.path[index + 1] ?? vehicle.position;
   const hazardIds = pathIntersectsAnyHazard(
     [vehicle.position, next],
@@ -19,7 +27,7 @@ export function fleetTracker(
   const blocked = vehicle.routeId !== route.id || index < 0 || !route.safe || hazardIds.length > 0;
   const tracked: Vehicle = blocked
     ? { ...vehicle, status: 'blocked' }
-    : { ...vehicle, position: next };
+    : { ...vehicle, position: next, routeIndex: Math.min(index + 1, route.path.length - 1) };
   const arrived = !blocked && index + 1 >= route.path.length - 1;
   const message = `Fleet Tracker is tracking vehicle locations. ${vehicle.label} ${blocked ? 'is blocked' : arrived ? 'reached its stop' : 'advanced one segment'}.`;
   return {

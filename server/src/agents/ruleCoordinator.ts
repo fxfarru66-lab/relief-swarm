@@ -1,44 +1,11 @@
-import type {
-  AgentEvent,
-  ItemQuantity,
-  Order,
-  ReliefRequest,
-  SimulationState,
-  Supplier,
-  SupplyItem,
-  Vehicle,
-} from '../domain/types.js';
+import type { AgentEvent, ReliefRequest, SimulationState, Vehicle } from '../domain/types.js';
 import { agentEvent } from './event.js';
 import { needsAssessor } from './needsAssessor.js';
 import { createRoutePlanner, type PlanRoute } from './routePlanner.js';
 import { supplyScout, type SupplyOffer } from './supplyScout.js';
+import { applyShipment, fitLoad, outstandingRequests, subtractItems } from './dispatch.js';
 
-// Kilograms per dispatch unit (litre, food pack, medical kit, blanket or fuel can).
-const unitKg: Record<SupplyItem, number> = { water: 1, food: 2, medical: 3, blankets: 2, fuel: 5 };
-
-function subtractItems(items: ItemQuantity[], allocated: ItemQuantity[]) {
-  return items
-    .map(({ item, qty }) => ({
-      item,
-      qty: qty - (allocated.find((line) => line.item === item)?.qty ?? 0),
-    }))
-    .filter((line) => line.qty > 0);
-}
-
-function fitLoad(offer: SupplyOffer, availableKg: number) {
-  let weightKg = 0;
-  const items: ItemQuantity[] = [];
-  for (const { item, qty } of offer.items) {
-    const count = Math.min(qty, Math.floor((availableKg - weightKg) / unitKg[item]));
-    if (count > 0) {
-      items.push({ item, qty: count });
-      weightKg += count * unitKg[item];
-    }
-  }
-  return { items, weightKg };
-}
-
-function selectShipment(
+async function selectShipment(
   request: ReliefRequest,
   offers: SupplyOffer[],
   idle: Vehicle[],
@@ -47,12 +14,12 @@ function selectShipment(
 ) {
   const candidates = [];
   for (const offer of offers) {
-    const delivery = plan(offer.supplier.location, request.location, id + '/delivery');
+    const delivery = await plan(offer.supplier.location, request.location, id + '/delivery');
     if (!delivery.route) continue;
     for (const vehicle of idle) {
       const load = fitLoad(offer, vehicle.capacityKg - vehicle.loadKg);
       if (!load.items.length) continue;
-      const pickup = plan(vehicle.position, offer.supplier.location, id + '/pickup');
+      const pickup = await plan(vehicle.position, offer.supplier.location, id + '/pickup');
       if (!pickup.route) continue;
       candidates.push({
         vehicle,
@@ -76,40 +43,22 @@ function selectShipment(
   return candidates[0];
 }
 
-function reserve(suppliers: Supplier[], supplier: Supplier, items: ItemQuantity[]) {
-  const inventory = { ...supplier.inventory };
-  for (const { item, qty } of items) inventory[item] -= qty;
-  return suppliers.map((s) => (s.id === supplier.id ? { ...s, inventory } : s));
-}
-
-export function ruleCoordinator(
+export async function ruleCoordinator(
   state: SimulationState,
-  plan = createRoutePlanner(state.roadGraph, state.hazards, state.ts),
+  plan: PlanRoute = createRoutePlanner(state.roadGraph, state.hazards, state.ts),
 ) {
   const { ts } = state;
-  let vehicles = [...state.vehicles],
-    suppliers = [...state.suppliers];
-  const orders = [...state.orders],
-    routes = [...state.routes];
-  const outstanding = new Map(state.requests.map((request) => [request.id, request.items]));
-  for (const order of orders) {
-    const items = outstanding.get(order.requestId)!;
-    outstanding.set(order.requestId, subtractItems(items, order.items));
-  }
-  const requests = state.requests
-    .map((request) => ({ ...request, items: outstanding.get(request.id)! }))
-    .filter((request) => request.items.length);
-  const priority = needsAssessor(requests, ts);
+  const priority = needsAssessor(outstandingRequests(state), ts);
   const events: AgentEvent[] = [...priority.events];
   for (const entry of priority.ranked) {
     let request = entry.request;
     while (request.items.length) {
-      const idle = vehicles.filter((v) => v.status === 'idle');
-      if (!idle.length) return { vehicles, suppliers, orders, routes, events };
-      const id = `order-${orders.length + 1}`;
-      const scout = supplyScout(request, suppliers, ts);
+      const idle = state.vehicles.filter((v) => v.status === 'idle');
+      if (!idle.length) return { ...state, events };
+      const id = `order-${state.orders.length + 1}`;
+      const scout = supplyScout(request, state.suppliers, ts);
       events.push(...scout.events);
-      const shipment = selectShipment(request, scout.offers, idle, plan, id);
+      const shipment = await selectShipment(request, scout.offers, idle, plan, id);
       if (!shipment) {
         events.push(
           agentEvent(
@@ -122,31 +71,8 @@ export function ruleCoordinator(
         );
         break;
       }
-      const { vehicle, supplier, items, weightKg, pickup, delivery } = shipment;
-      const loaded = pickup.distanceKm === 0;
-      const stage: Order['stage'] = loaded ? 'delivery' : 'pickup';
-      const route = loaded ? delivery : pickup;
-      orders.push({
-        id,
-        requestId: request.id,
-        vehicleId: vehicle.id,
-        supplierId: supplier.id,
-        stage,
-        items,
-        weightKg,
-      });
-      routes.push(route);
-      suppliers = reserve(suppliers, supplier, items);
-      vehicles = vehicles.map((v) =>
-        v.id === vehicle.id
-          ? {
-              ...v,
-              status: loaded ? 'delivering' : 'enroute',
-              loadKg: v.loadKg + (loaded ? weightKg : 0),
-              routeId: route.id,
-            }
-          : v,
-      );
+      const { vehicle, supplier, items, weightKg, pickup } = shipment;
+      state = applyShipment(state, request.id, shipment);
       events.push(
         ...shipment.events,
         agentEvent(
@@ -167,5 +93,5 @@ export function ruleCoordinator(
       request = { ...request, items: subtractItems(request.items, items) };
     }
   }
-  return { vehicles, suppliers, orders, routes, events };
+  return { ...state, events };
 }

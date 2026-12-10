@@ -1,6 +1,7 @@
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { createSimulation } from '../sim/engine.js';
+import type { Simulation } from '../sim/engine.js';
+import { streamHandler } from './stream.js';
 
 const bodyError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   const fieldErrors: Record<string, string[]> = {};
@@ -30,23 +31,27 @@ const emptyCommand: RequestHandler = (req, res, next) => {
   next();
 };
 
-export function apiRouter(sim = createSimulation(42)) {
+export function apiRouter(sim: Simulation, tickMs: number) {
   const router = Router();
   router.use(json({ limit: '100kb' }));
+  router.get('/status', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(sim.status);
+  });
+  router.get('/stream', streamHandler(sim, tickMs));
   router.get('/health', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ status: 'ok' });
   });
   router.get('/state', (_req, res) => {
     res.set('Cache-Control', 'no-store').json(sim.state);
   });
-  router.post('/sim/tick', emptyCommand, (_req, res) => {
-    res.json(sim.tick());
+  router.post('/sim/tick', emptyCommand, async (_req, res) => {
+    res.json(await sim.tick());
   });
-  router.post('/sim/escalate', emptyCommand, (_req, res) => {
-    res.json(sim.escalateStorm());
+  router.post('/sim/escalate', emptyCommand, async (_req, res) => {
+    res.json(await sim.escalateStorm());
   });
-  router.post('/requests', (req, res) => {
-    res.status(201).json(sim.addRequest(req.body));
+  router.post('/requests', async (req, res) => {
+    res.status(201).json(await sim.addRequest(req.body));
   });
   router.use(['/requests', '/sim'], bodyError);
   router.use((_req, res) => {

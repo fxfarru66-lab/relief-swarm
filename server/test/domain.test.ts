@@ -11,7 +11,9 @@ import { agentEventSchema } from '../src/domain/types.js';
 import { east, flood, supplier, ts, vehicle } from './fixtures.js';
 
 it('rejects overweight trucks, invalid severity and incomplete inventories', () => {
-  expect(vehicleSchema.safeParse({ ...vehicle, loadKg: 51 }).success).toBe(false);
+  expect(vehicleSchema.safeParse({ ...vehicle, loadKg: 5001 }).success).toBe(false);
+  for (const capacityKg of [1999, 8001])
+    expect(vehicleSchema.safeParse({ ...vehicle, capacityKg }).success).toBe(false);
   expect(hazardZoneSchema.safeParse({ ...flood(), severity: 6 }).success).toBe(false);
   expect(supplierSchema.safeParse({ ...supplier, inventory: { medical: 4 } }).success).toBe(false);
 });

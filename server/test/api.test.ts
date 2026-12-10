@@ -16,6 +16,24 @@ import { east } from './fixtures.js';
 const app = () => createApp(readConfig({ NODE_ENV: 'test' }));
 const input = { location: east, items: [{ item: 'water', qty: 4 }], peopleAffected: 3 };
 
+it('reports configured integrations and omits credentials', async () => {
+  await http(app())
+    .get('/api/status')
+    .expect(200, { gemini: false, weather: 'sim', routes: 'graph', store: 'memory' });
+  const configured = createApp(
+    readConfig({
+      NODE_ENV: 'test',
+      GEMINI_API_KEY: 'mock',
+      GOOGLE_MAPS_API_KEY: 'mock',
+      WEATHER_MODE: 'live',
+      STORE: 'firestore',
+    }),
+  );
+  await http(configured)
+    .get('/api/status')
+    .expect(200, { gemini: true, weather: 'live', routes: 'google-routes', store: 'memory' });
+});
+
 it('serves a complete seeded Chennai snapshot and valid domain records', async () => {
   const api = http(app());
   const state: SimulationState = (
@@ -24,6 +42,8 @@ it('serves a complete seeded Chennai snapshot and valid domain records', async (
   expect(state).toMatchObject({ tick: 0, stormLevel: 0, orders: [], routes: [] });
   expect(state.suppliers).toHaveLength(4);
   expect(state.vehicles).toHaveLength(6);
+  expect(state.vehicles.every((v) => v.capacityKg >= 2000 && v.capacityKg <= 8000)).toBe(true);
+  expect(state.requests.every((r) => r.items.every((line) => line.qty >= 100))).toBe(true);
   expect(state.requests).toHaveLength(8);
   expect(state.roadGraph.nodes).toHaveLength(30);
   expect(state.roadGraph.edges.length).toBeGreaterThan(30);

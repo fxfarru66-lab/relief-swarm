@@ -4,6 +4,7 @@ import { flood, ts } from './fixtures.js';
 
 const reading: WeatherReading = {
   zoneId: 'river',
+  name: 'River flood',
   polygon: flood().polygon,
   alert: 'none',
   rainfallMmHr: 0,

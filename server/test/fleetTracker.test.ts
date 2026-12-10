@@ -3,6 +3,16 @@ import { fleetTracker } from '../src/agents/fleetTracker.js';
 import { east, flood, middle, route, ts, vehicle, west } from './fixtures.js';
 
 const truck = { ...vehicle, routeId: route.id, status: 'delivering' as const };
+it('advances past a repeated junction on a Google route', () => {
+  const loop = { ...route, source: 'google-routes' as const, path: [west, middle, west, east] };
+  const first = fleetTracker(truck, loop, [], ts);
+  const second = fleetTracker(first.vehicle, loop, [], ts);
+  expect(second.vehicle.position).toEqual(west);
+  expect(fleetTracker(second.vehicle, loop, [], ts)).toMatchObject({
+    vehicle: { position: east },
+    arrived: true,
+  });
+});
 it('advances one segment per tick and reports arrival only at the destination', () => {
   const first = fleetTracker(truck, route, [], ts);
   expect(first).toMatchObject({ vehicle: { position: middle }, arrived: false });

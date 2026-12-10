@@ -37,11 +37,11 @@ export function createScenario(seed: number) {
     ...site,
     id: `supplier-${i + 1}`,
     inventory: {
-      water: between(120, 220),
-      food: between(70, 140),
-      medical: between(35, 65),
-      blankets: between(40, 75),
-      fuel: between(30, 60),
+      water: between(3000, 5500),
+      food: between(1750, 3500),
+      medical: between(875, 1625),
+      blankets: between(1000, 1875),
+      fuel: between(750, 1500),
     },
   }));
   const vehicles: Vehicle[] = [0, 1, 2, 3, 1, 2].map((depot, i) => ({
@@ -50,7 +50,7 @@ export function createScenario(seed: number) {
     position: suppliers[depot].location,
     status: 'idle',
     loadKg: 0,
-    capacityKg: between(100, 160),
+    capacityKg: between(2000, 8000),
   }));
   const requests: ReliefRequest[] = [
     at(5, 2),
@@ -67,22 +67,40 @@ export function createScenario(seed: number) {
     items:
       i === 0
         ? [
-            { item: 'medical', qty: 24 },
-            { item: 'water', qty: 20 },
+            { item: 'medical', qty: 500 },
+            { item: 'water', qty: 500 },
           ]
         : [
-            { item: 'water', qty: between(10, 25) },
-            { item: (['food', 'blankets', 'fuel'] as const)[i % 3], qty: between(4, 12) },
+            { item: 'water', qty: between(250, 625) },
+            { item: (['food', 'blankets', 'fuel'] as const)[i % 3], qty: between(100, 300) },
           ],
     peopleAffected: i === 0 ? 240 : between(20, 95),
     createdAt: new Date(startTime - between(3, 55) * 60_000).toISOString(),
   }));
 
   const zones = [
-    { zoneId: 'north-canal', west: at(3, 4), east: at(4, 4), rain: [14, 17, 22, 16, 12, 10] },
-    { zoneId: 'adyar-crossing', west: at(3, 2), east: at(4, 2), rain: [3, 4, 5, 7, 6, 4] },
-    { zoneId: 'southern-drain', west: at(2, 0), east: at(3, 0), rain: [2, 4, 6, 12, 10, 5] },
-  ].map(({ zoneId, west, east, rain }) => {
+    {
+      zoneId: 'north-canal',
+      name: 'North Canal flood',
+      west: at(3, 4),
+      east: at(4, 4),
+      rain: [14, 17, 22, 16, 12, 10],
+    },
+    {
+      zoneId: 'adyar-crossing',
+      name: 'Adyar Crossing flood',
+      west: at(3, 2),
+      east: at(4, 2),
+      rain: [3, 4, 5, 7, 6, 4],
+    },
+    {
+      zoneId: 'southern-drain',
+      name: 'Southern Drain flood',
+      west: at(2, 0),
+      east: at(3, 0),
+      rain: [2, 4, 6, 12, 10, 5],
+    },
+  ].map(({ zoneId, name, west, east, rain }) => {
     const lng = (west.lng + east.lng) / 2;
     const polygon: LatLng[] = [
       [-1, -1],
@@ -90,11 +108,12 @@ export function createScenario(seed: number) {
       [1, 1],
       [1, -1],
     ].map(([y, x]) => ({ lat: west.lat + y * 0.002, lng: lng + x * 0.0015 }));
-    return { zoneId, polygon, rain };
+    return { zoneId, name, polygon, rain };
   });
   const weatherTimeline: WeatherReading[][] = zones[0].rain.map((_, i) =>
-    zones.map(({ zoneId, polygon, rain }) => ({
+    zones.map(({ zoneId, name, polygon, rain }) => ({
       zoneId,
+      name,
       polygon,
       rainfallMmHr: rain[i] + between(0, 2),
       alert: 'none',
@@ -104,7 +123,11 @@ export function createScenario(seed: number) {
 }
 
 export function readingsAt(timeline: WeatherReading[][], tick: number, stormLevel: number) {
-  return timeline[tick % timeline.length].map((reading) => ({
+  return withStormLevel(timeline[tick % timeline.length], stormLevel);
+}
+
+export function withStormLevel(readings: WeatherReading[], stormLevel: number) {
+  return readings.map((reading) => ({
     ...reading,
     rainfallMmHr: reading.rainfallMmHr + stormLevel * 25,
   }));

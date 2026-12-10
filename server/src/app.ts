@@ -9,6 +9,8 @@ import helmet from 'helmet';
 import { readConfig } from './config.js';
 import { logger } from './lib/logger.js';
 import { apiRouter } from './routes/api.js';
+import { createServices } from './services/index.js';
+import { createSimulation } from './sim/engine.js';
 
 const builtClient = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 
@@ -40,7 +42,7 @@ export function createApp(config = readConfig(), clientDist = builtClient) {
       message: { error: 'Too Many Requests' },
     }),
     cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
-    apiRouter(),
+    apiRouter(createSimulation(42, createServices(config)), config.TICK_MS),
   );
 
   if (config.NODE_ENV === 'production') {

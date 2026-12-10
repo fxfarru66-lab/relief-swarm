@@ -17,7 +17,7 @@ interface Edge {
 
 const coordinateKey = ({ lat, lng }: LatLng) => `${lat},${lng}`;
 // Only serve off-road destinations within a last-mile connection of the simulated network.
-const maxConnectorKm = 1.5;
+export const maxConnectorKm = 1.5;
 
 function shortestPath(
   nodes: LatLng[],
@@ -97,7 +97,15 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
     if (samePosition(from, to)) {
       return closures([from]).length
         ? null
-        : { id, path: [from], distanceKm: 0, etaMin: 0, safe: true, avoidedHazardIds: [] };
+        : {
+            id,
+            source: 'graph',
+            path: [from],
+            distanceKm: 0,
+            etaMin: 0,
+            safe: true,
+            avoidedHazardIds: [],
+          };
     }
     if (closures([from, nodes[start]]).length || closures([nodes[goal], to]).length) return null;
     const direct = shortestPath(nodes, neighbors, start, goal, false);
@@ -111,6 +119,7 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
     const path = [from, ...roads, to].filter((p, i, all) => !i || !samePosition(p, all[i - 1]));
     return {
       id,
+      source: 'graph',
       path,
       distanceKm: pathLengthKm(path),
       etaMin: (path.length - 1) * tickMinutes,
@@ -118,21 +127,36 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
       avoidedHazardIds,
     };
   }
-  return (from: LatLng, to: LatLng, id: string) => {
-    const route = findRoute(from, to, id);
-    const message = route
-      ? `Found a safe delivery route of ${route.distanceKm.toFixed(1)} km.`
-      : 'No safe delivery route is available between these locations.';
-    return {
-      route,
-      events: [
-        agentEvent(ts, 'routePlanner', id, route ? 'decision' : 'warning', message, {
-          routeId: id,
-          avoidedHazardIds: route?.avoidedHazardIds ?? [],
-        }),
-      ],
-    };
+  return (from: LatLng, to: LatLng, id: string) =>
+    routeDecision(findRoute(from, to, id), hazards, ts, id);
+}
+
+export function routeDecision(
+  route: Route | null,
+  hazards: readonly HazardZone[],
+  ts: string,
+  id: string,
+) {
+  const avoided = hazards
+    .filter((h) => route?.avoidedHazardIds.includes(h.id))
+    .map((h) => `${h.name} (severity ${h.severity})`)
+    .join(', ');
+  const message = route
+    ? `Found a safe delivery route of ${route.distanceKm.toFixed(1)} km${avoided ? ' avoiding ' + avoided : ''}.`
+    : 'No safe delivery route is available between these locations.';
+  return {
+    route,
+    events: [
+      agentEvent(ts, 'routePlanner', id, route ? 'decision' : 'warning', message, {
+        routeId: id,
+        avoidedHazardIds: route?.avoidedHazardIds ?? [],
+      }),
+    ],
   };
 }
 
-export type PlanRoute = ReturnType<typeof createRoutePlanner>;
+export type PlanRoute = (
+  from: LatLng,
+  to: LatLng,
+  id: string,
+) => ReturnType<typeof routeDecision> | Promise<ReturnType<typeof routeDecision>>;

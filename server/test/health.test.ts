@@ -85,6 +85,11 @@ describe('environment', () => {
   it.each([
     { PORT: '0' },
     { PORT: 'oops' },
+    { TICK_MS: '0' },
+    { TICK_MS: '2147483648' },
+    { STORE: 'unknown' },
+    { WEATHER_MODE: 'unknown' },
+    { GOOGLE_GENAI_USE_VERTEXAI: 'maybe' },
     { ALLOWED_ORIGIN: '*' },
     { ALLOWED_ORIGIN: origin + '/path' },
   ])('rejects invalid settings %j', (env) => {

@@ -17,6 +17,7 @@ it('chooses the shortest road path and detours around a flooded direct road', ()
   });
   expect(route!.etaMin).toBeGreaterThan(dry.etaMin);
   expect(events[0].message).toContain('safe delivery route');
+  expect(events[0].message).toContain('avoiding North Canal flood (severity 1)');
 });
 it('returns null when all exits are flooded or the road network is disconnected', () => {
   const cut = [flood(), { ...flood(northwest), id: 'north' }];

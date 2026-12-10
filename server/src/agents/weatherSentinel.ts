@@ -3,6 +3,7 @@ import { agentEvent } from './event.js';
 
 export interface WeatherReading {
   zoneId: string;
+  name: string;
   polygon: LatLng[];
   rainfallMmHr: number;
   alert: 'none' | 'watch' | 'warning' | 'severe';
@@ -14,7 +15,7 @@ const alertFloor = { none: 0, watch: 1, warning: 3, severe: 5 };
 
 export function weatherSentinel(readings: readonly WeatherReading[], ts: string) {
   const hazards: HazardZone[] = [];
-  for (const { zoneId, polygon, rainfallMmHr, alert } of readings) {
+  for (const { zoneId, name, polygon, rainfallMmHr, alert } of readings) {
     const severity = Math.max(
       alertFloor[alert],
       thresholds.filter((mm) => rainfallMmHr >= mm).length,
@@ -22,6 +23,7 @@ export function weatherSentinel(readings: readonly WeatherReading[], ts: string)
     if (severity > 0) {
       hazards.push({
         id: zoneId,
+        name,
         polygon,
         severity,
         cause: `Monsoon rainfall ${rainfallMmHr} mm/hr (alert: ${alert})`,

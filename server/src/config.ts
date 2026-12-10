@@ -9,6 +9,16 @@ const environment = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   ALLOWED_ORIGIN: origin.optional(),
   GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  GOOGLE_GENAI_USE_VERTEXAI: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  GOOGLE_CLOUD_PROJECT: z.string().optional(),
+  GOOGLE_CLOUD_LOCATION: z.string().min(1).default('us-central1'),
+  WEATHER_MODE: z.enum(['sim', 'live']).default('sim'),
+  STORE: z.enum(['memory', 'firestore']).default('memory'),
+  TICK_MS: z.coerce.number().int().positive().max(2147483647).default(3000),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   GCP_PROJECT_ID: z.string().optional(),
   K_SERVICE: z.string().optional(),
@@ -17,3 +27,5 @@ const environment = z.object({
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   return environment.parse(env);
 }
+
+export type Config = ReturnType<typeof readConfig>;

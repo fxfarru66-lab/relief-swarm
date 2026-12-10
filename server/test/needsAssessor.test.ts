@@ -7,7 +7,7 @@ it('weighs people, medical units and whole minutes waiting', () => {
   const older = { ...ordinary, id: 'older', createdAt: '2025-11-15T00:00:00.000Z' };
   const populous = { ...ordinary, id: 'camp', peopleAffected: 160 };
   const { ranked, events } = needsAssessor([ordinary, older, request, populous], ts);
-  expect(ranked.map((r) => r.score)).toEqual([160, 150, 110, 50]);
+  expect(ranked.map((r) => r.score)).toEqual([10050, 160, 110, 50]);
   expect(events[0].agent).toBe('needsAssessor');
 });
 it('preserves input order on ties and clamps future waiting time to zero', () => {

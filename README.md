@@ -8,7 +8,7 @@
 
 ## Features
 
-The scaffold reports the Express API's health in an accessible React shell. The planned flood scenario assigns these responsibilities to the agents.
+The React shell reports API health. The server runs a seeded Chennai flood scenario with six relief trucks.
 
 | Platform capability                                   | Agent responsibility                                                                                     |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -21,15 +21,15 @@ The scaffold reports the Express API's health in an accessible React shell. The 
 
 The `client` workspace contains the Vite and React interface. The `server` workspace exports an Express app separately from its listener so Supertest can exercise the same middleware used in production. In development Vite proxies `/api` to port 8080. In production Express serves the compiled interface and API from one origin.
 
-The planned agents use deterministic decision logic. Coordinator will use Gemini to orchestrate and explain dispatches, with a rule-based fallback. Server-Sent Events will carry decisions to the Swarm Feed.
+Gemini can call the agents to identify stock, plan routes and propose dispatches. The server validates each shipment and uses rule-based dispatch when Gemini is unavailable. Open `/api/stream` to receive a `snapshot`, followed by `events` and `state` messages. Apply each state's changed top-level fields to the snapshot and append the new events. Automatic ticks run while a stream is connected.
 
 ## Google Services
 
-Cloud Run is the deployment target. The server writes structured JSON to standard output with severity and message fields for Cloud Logging. The planned integrations are Gemini for dispatch explanations, Weather API for local conditions, Routes API for route alternatives, Maps JavaScript API for the vehicle map, Firestore for order state and Secret Manager for server credentials.
+Cloud Run is the deployment target. The server writes structured JSON to standard output for Cloud Logging. The demo defaults to simulated rainfall, graph routing, rule-based dispatch and in-memory storage. The optional server integrations use Gemini (AI Studio or Vertex), Weather API, Routes API and Firestore. See `.env.example` for settings and `/api/status` for integration modes. Status starts with the configuration and reflects the latest coordinator decision, weather readings and active routes. Each route records its source. The browser map and deployment of keys through Secret Manager are planned.
 
 ## Run locally
 
-Use Node.js 20 or newer and run these commands from the repository root.
+Use Node.js 22 or newer and run these commands from the repository root.
 
 ```sh
 npm install

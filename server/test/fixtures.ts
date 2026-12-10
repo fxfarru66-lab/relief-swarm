@@ -34,30 +34,38 @@ export function flood(center: LatLng = middle, severity = 1): HazardZone {
     [1, 1],
     [1, -1],
   ].map(([y, x]) => ({ lat: center.lat + y * delta, lng: center.lng + x * delta }));
-  return { id: 'canal', polygon, severity, updatedAt: ts, cause: 'High water' };
+  return {
+    id: 'canal',
+    name: 'North Canal flood',
+    polygon,
+    severity,
+    updatedAt: ts,
+    cause: 'High water',
+  };
 }
 export const vehicle: Vehicle = {
   id: 'truck',
   label: 'Truck',
   position: west,
   status: 'idle',
-  capacityKg: 50,
+  capacityKg: 5000,
   loadKg: 0,
 };
 export const supplier: Supplier = {
   id: 'depot',
   name: 'Depot',
   location: west,
-  inventory: { water: 50, food: 20, blankets: 0, fuel: 0, medical: 10 },
+  inventory: { water: 5000, food: 2000, blankets: 0, fuel: 0, medical: 1000 },
 };
 export const request: ReliefRequest = {
   id: 'clinic',
   location: east,
-  items: [{ item: 'medical', qty: 10 }],
+  items: [{ item: 'medical', qty: 1000 }],
   peopleAffected: 50,
   createdAt: ts,
 };
 export const route: Route = {
+  source: 'graph',
   id: 'road',
   path: [west, middle, east],
   safe: true,

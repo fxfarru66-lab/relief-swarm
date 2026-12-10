@@ -10,6 +10,7 @@ export type LatLng = z.infer<typeof latLngSchema>;
 
 export const hazardZoneSchema = z.strictObject({
   id,
+  name: z.string().min(1),
   polygon: z.array(latLngSchema).min(3),
   severity: z.int().min(1).max(5),
   cause: z.string().min(1),
@@ -23,9 +24,10 @@ export const vehicleSchema = z
     label: z.string().min(1),
     position: latLngSchema,
     status: z.enum(['idle', 'enroute', 'delivering', 'returning', 'blocked']),
-    capacityKg: z.number().positive(),
+    capacityKg: z.number().min(2000).max(8000),
     loadKg: z.number().nonnegative(),
     routeId: id.optional(),
+    routeIndex: z.int().nonnegative().optional(),
   })
   .refine((v) => v.loadKg <= v.capacityKg, { path: ['loadKg'], message: 'Load exceeds capacity' });
 export type Vehicle = z.infer<typeof vehicleSchema>;
@@ -61,6 +63,7 @@ export type ReliefRequest = z.infer<typeof reliefRequestSchema>;
 
 export const routeSchema = z.strictObject({
   id,
+  source: z.enum(['google-routes', 'graph']),
   path: z.array(latLngSchema).min(1),
   distanceKm: z.number().nonnegative(),
   etaMin: z.number().nonnegative(),
@@ -79,6 +82,7 @@ export const agentEventSchema = z.strictObject({
     'routePlanner',
     'needsAssessor',
     'ruleCoordinator',
+    'coordinator',
   ]),
   kind: z.enum(['info', 'warning', 'decision', 'action']),
   message: z.string().min(1),
