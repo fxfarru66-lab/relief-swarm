@@ -75,7 +75,7 @@ export function RequestForm({ onCreated }: { onCreated: () => void }) {
   const describe = (key: keyof Errors) => (errors[key] ? `req-${key}-error` : undefined);
 
   return (
-    <section className="cc-panel" aria-labelledby="request-form-title">
+    <section id="report" className="cc-panel" aria-labelledby="request-form-title">
       <header>
         <div>
           <h3 id="request-form-title">Report people who need help</h3>

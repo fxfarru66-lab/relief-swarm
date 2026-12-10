@@ -1,5 +1,10 @@
 /* Command centre — the live dashboard, dark with hazard-yellow accents. */
 
+.cc,
+.cc [id] {
+  scroll-margin-top: 16px;
+}
+
 .cc {
   position: relative;
   z-index: 2;
@@ -109,7 +114,7 @@
 
 .cc-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -464,5 +469,59 @@
   }
   .cc-feed {
     max-height: 480px;
+  }
+}
+
+.cc-sitrep {
+  border-left: 6px solid var(--yellow);
+}
+.cc-sitrep ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+  font-size: clamp(15px, 1.2vw, 18px);
+}
+.cc-table th[scope='col'] {
+  text-transform: uppercase;
+}
+
+.helplines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 16px 20px;
+  border: 2px solid var(--yellow);
+  border-radius: 16px;
+}
+.helplines h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.helplines ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.helplines a {
+  margin-right: 6px;
+  color: var(--yellow);
+  font-size: 22px;
+  font-weight: 800;
+}
+.helplines p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .cc-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

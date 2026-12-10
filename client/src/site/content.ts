@@ -20,8 +20,6 @@ export interface Tile {
   name: string;
   /** What it does here, in plain words. */
   does: string;
-  label: string;
-  tile: string;
   icon: IconName;
 }
 
@@ -30,96 +28,72 @@ export const TILES: Tile[] = [
     kind: 'Agent',
     name: 'Weather Sentinel',
     does: 'Monitors weather conditions and turns heavy rain into flood-zone alerts.',
-    label: 'Rain',
-    tile: '#4aa3ff',
     icon: 'rain',
   },
   {
     kind: 'Agent',
     name: 'Fleet Tracker',
     does: 'Monitors vehicle locations, loads and which trucks are stuck.',
-    label: 'Fleet',
-    tile: '#9ff27a',
     icon: 'truck',
   },
   {
     kind: 'Agent',
     name: 'Supply Scout',
     does: 'Identifies available supplies in the nearest safe warehouse.',
-    label: 'Stock',
-    tile: '#ff6a1a',
     icon: 'box',
   },
   {
     kind: 'Agent',
     name: 'Route Planner',
     does: 'Determines safe delivery routes that avoid every flooded road.',
-    label: 'Route',
-    tile: '#c9a7ff',
     icon: 'route',
   },
   {
     kind: 'Agent',
     name: 'Needs Assessor',
     does: 'Ranks relief requests by people affected, medical need and waiting time.',
-    label: 'Needs',
-    tile: '#ff8fd0',
     icon: 'sos',
   },
   {
     kind: 'Agent',
     name: 'Coordinator',
     does: 'Autonomously coordinates relief orders and deliveries, and explains each decision.',
-    label: 'Orders',
-    tile: '#3fe0c5',
     icon: 'spark',
   },
   {
     kind: 'Google Cloud',
     name: 'Gemini',
     does: 'Function-calling brain of the Coordinator, with a rule-based safety net.',
-    label: 'Gemini',
-    tile: '#ffc2a1',
     icon: 'spark',
   },
   {
     kind: 'Google Cloud',
     name: 'Maps Platform',
     does: 'Puts flood zones, warehouses and trucks on the map of Chennai.',
-    label: 'Maps',
-    tile: '#8ad1ff',
     icon: 'pin',
   },
   {
     kind: 'Google Cloud',
     name: 'Routes API',
     does: 'Alternative road routes, filtered to the ones that stay dry.',
-    label: 'Roads',
-    tile: '#ff4b3a',
     icon: 'route',
   },
   {
     kind: 'Google Cloud',
     name: 'Weather API',
     does: 'Live rainfall readings that feed the Weather Sentinel.',
-    label: 'Sky',
-    tile: '#ffb000',
     icon: 'rain',
   },
   {
     kind: 'Google Cloud',
     name: 'Firestore',
     does: 'Durable log of every agent event and relief order.',
-    label: 'Log',
-    tile: '#9ff27a',
     icon: 'db',
   },
   {
     kind: 'Google Cloud',
     name: 'Cloud Run',
     does: 'Serves the app and the live event stream, scaling to zero.',
-    label: 'Run',
-    tile: '#c9a7ff',
     icon: 'cloud',
   },
 ];

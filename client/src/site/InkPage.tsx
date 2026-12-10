@@ -12,7 +12,6 @@ interface Props {
   skipLoader: boolean;
   /** The command centre, rendered between the manifesto and the agents grid. */
   children: ReactNode;
-  onStart: () => void;
 }
 
 /** Floating flood-warning sign: the hero's "gadget". */
@@ -54,9 +53,9 @@ function FloodSign() {
 /**
  * The one-page site in the Molten Ink layout: hero → live globe (grows full
  * bleed and flies to Chennai as you scroll) → problem statement → command
- * centre → agents & Google services → "Start the swarm".
+ * centre → agents & Google services → "Report a need".
  */
-export function InkPage({ state, skipLoader, children, onStart }: Props) {
+export function InkPage({ state, skipLoader, children }: Props) {
   const [focused, setFocused] = useState(false);
   const focusedRef = useRef(false);
   const setFocus = useCallback((on: boolean) => {
@@ -71,7 +70,7 @@ export function InkPage({ state, skipLoader, children, onStart }: Props) {
     },
     [setFocus],
   );
-  const ink = useMoltenInk({ skipLoader, tiles: TILES, onReel });
+  const ink = useMoltenInk({ skipLoader, onReel });
 
   // A stable marker list that only changes when the hazards or warehouses do,
   // so the globe doesn't rebuild its markers on every tick.
@@ -202,13 +201,18 @@ export function InkPage({ state, skipLoader, children, onStart }: Props) {
                 </span>
               ))}
             </p>
+            <p className="ink-context">
+              Chennai has flooded again and again — in 2015, and after Cyclone Michaung in December
+              2023 — with roads cut while supplies waited in warehouses. ReliefSwarm replays a
+              monsoon flood over the city&apos;s south-west, from Guindy to Adyar, to show how the
+              agents respond.
+            </p>
           </div>
         </section>
 
         {children}
 
-        <section ref={ink.works} id="agents" className="ink-works" aria-labelledby="agents-title">
-          <canvas ref={ink.worksCanvas} className="ink-works-c" aria-hidden="true" />
+        <section id="agents" className="ink-works" aria-labelledby="agents-title">
           <h2 id="agents-title">Six agents. Six Google services.</h2>
           <p>
             Each agent owns one part of the problem statement. Google Cloud gives them a brain, eyes
@@ -232,13 +236,13 @@ export function InkPage({ state, skipLoader, children, onStart }: Props) {
       <footer ref={ink.foot} className="ink-foot">
         <canvas ref={ink.footCanvas} className="ink-foot-c" aria-hidden="true" />
         <h2 className="ink-sign">
-          <button type="button" onClick={onStart}>
-            <b ref={ink.sign}>Start the swarm</b>
-          </button>
+          <a href="#report">
+            <b ref={ink.sign}>Report a need</b>
+          </a>
         </h2>
         <div className="ink-foot-row">
           <span>Built with Gemini, Google Maps Platform, Cloud Run and Firestore</span>
-          <span>PromptWars 2026</span>
+          <span>Emergency in India: call 112</span>
           <span>© 2026 ReliefSwarm</span>
         </div>
       </footer>

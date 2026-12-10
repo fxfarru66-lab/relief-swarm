@@ -69,22 +69,33 @@ describe('ReliefSwarm site', () => {
     expect(screen.getByText('Dispatched Relief truck 1 for request-1.')).toBeTruthy();
   });
 
-  it('starts the live stream and follows state frames', async () => {
+  it('follows the live stream on its own, with no start button', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
     await screen.findByText('People reached');
+    expect(screen.queryByRole('button', { name: /start|pause|advance/i })).toBeNull();
+    const source = FakeEventSource.instances.at(-1);
+    expect(source?.url).toBe('/api/stream');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start the swarm' })[0]);
-    const source = FakeEventSource.instances[0];
-    expect(source.url).toBe('/api/stream');
+    const flooded = makeState();
+    flooded.hazards = [{ ...flooded.hazards[0], severity: 5 }];
+    act(() => source?.emit('state', flooded));
+    expect(await screen.findByText(/Live · \d\d:\d\d/)).toBeTruthy();
+    expect(screen.getByText(/Adyar riverbank: flood severity 5\/5/)).toBeTruthy();
+  });
 
-    act(() => source.emit('state', makeState({ tick: 9, stormLevel: 3 })));
-    expect(await screen.findByText('Live — agents working')).toBeTruthy();
-    expect(screen.getByText('step 9')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Pause the swarm' }));
-    expect(source.readyState).toBe(FakeEventSource.CLOSED);
-    expect(screen.getByText('Paused')).toBeTruthy();
+  it('reads out a situation report, stock and real helplines', async () => {
+    stubFetch(defaultRoutes());
+    render(<App />);
+    const report = await screen.findByRole('region', { name: 'Situation report' });
+    expect(within(report).getByText('1 of 2 relief trucks are blocked by water.')).toBeTruthy();
+    expect(
+      within(report).getByText(/1 of 2 relief requests delivered; 30 people still waiting/),
+    ).toBeTruthy();
+    const stock = screen.getByRole('table', { name: 'Warehouse stock (units)' });
+    expect(within(stock).getByRole('rowheader', { name: 'Guindy medical depot' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '112' }).getAttribute('href')).toBe('tel:112');
+    expect(screen.getByRole('link', { name: '1070' })).toBeTruthy();
   });
 
   it('offers the map as a table', async () => {
@@ -96,22 +107,25 @@ describe('ReliefSwarm site', () => {
     expect(within(table).getByText('Blocked by flood')).toBeTruthy();
   });
 
-  it('escalates the storm through the API', async () => {
+  it('simulates heavier rain through the API', async () => {
     const fetchMock = stubFetch({
       ...defaultRoutes(),
-      '/api/sim/escalate': () => Response.json(makeState({ stormLevel: 4 })),
+      '/api/sim/escalate': () => {
+        const worse = makeState({ stormLevel: 4 });
+        worse.hazards = [{ ...worse.hazards[0], severity: 4 }];
+        return Response.json(worse);
+      },
     });
     render(<App />);
     await screen.findByText('People reached');
-    fireEvent.click(screen.getByRole('button', { name: 'Escalate the storm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate heavier rain' }));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/sim/escalate',
         expect.objectContaining({ method: 'POST' }),
       ),
     );
-    const storm = screen.getByText('Storm level').closest('div');
-    await waitFor(() => expect(storm?.textContent).toContain('4'));
+    expect(await screen.findByText(/flood severity 4\/5/)).toBeTruthy();
   });
 
   it('sends a relief request and shows server field errors', async () => {
@@ -164,7 +178,7 @@ describe('ReliefSwarm site', () => {
       vi.fn(() => Promise.reject(new TypeError('offline'))),
     );
     render(<App />);
-    expect(await screen.findByText('Server unreachable')).toBeTruthy();
+    expect(await screen.findByText('Offline')).toBeTruthy();
     expect(screen.getByText(/could not be reached/)).toBeTruthy();
   });
 });

@@ -178,7 +178,7 @@
 /* ── Showreel → live globe ────────────────────────────── */
 .ink-reel {
   position: relative;
-  height: 200svh;
+  height: 170svh;
 }
 .ink-reel-pin {
   position: sticky;
@@ -207,13 +207,13 @@
 .ink-reel-cap {
   position: absolute;
   z-index: 2;
-  left: var(--gutter);
+  left: calc(var(--ix, 0%) + var(--gutter));
   bottom: clamp(16px, 4vw, 48px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  max-width: min(36rem, 90%);
+  max-width: min(36rem, calc(100% - 2 * var(--ix, 0%) - 2 * var(--gutter)));
   pointer-events: none;
 }
 .ink-reel-cap > * {
@@ -439,12 +439,10 @@
   display: flex;
   justify-content: center;
 }
-.ink-sign button {
-  border: 0;
+.ink-sign a {
   padding: 0.05em 0.1em;
-  background: none;
   color: inherit;
-  cursor: pointer;
+  text-decoration: none;
   border-radius: 12px;
 }
 .ink-sign b {
@@ -535,4 +533,18 @@
   .ink-pill {
     transition: none;
   }
+}
+
+.ink-context {
+  max-width: 62ch;
+  margin: clamp(24px, 4vw, 48px) 0 0 auto;
+  font-size: clamp(16px, 1.4vw, 20px);
+  font-weight: 550;
+}
+.ink-card {
+  transition: background 0.3s;
+  border-radius: 20px;
+}
+.ink-card:hover {
+  background: rgb(13 13 13 / 6%);
 }

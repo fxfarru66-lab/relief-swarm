@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { SimulationState } from '../../api/types';
+import { AREAS } from '../content';
 import { projector, requestState, VEHICLE_STATUS } from './derive';
 
 const fmt = (n: number) => n.toFixed(3);
@@ -120,6 +121,17 @@ export function OpsMap({ state }: { state: SimulationState }) {
                 x2={p.x(b.lng)}
                 y2={p.y(b.lat)}
               />
+            ))}
+            {AREAS.map((a) => (
+              <text
+                key={a.name}
+                className="area-label"
+                x={p.x(a.lng)}
+                y={p.y(a.lat) - 16}
+                textAnchor="middle"
+              >
+                {a.name}
+              </text>
             ))}
             {state.hazards.map((h) => (
               <polygon

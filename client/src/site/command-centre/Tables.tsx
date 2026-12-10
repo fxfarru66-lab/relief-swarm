@@ -83,3 +83,38 @@ export function RequestsTable({ state }: { state: SimulationState }) {
     </div>
   );
 }
+
+const STOCK_ITEMS = ['water', 'food', 'medical', 'blankets', 'fuel'] as const;
+
+/** What each warehouse can still send — what the Supply Scout searches. */
+export function WarehouseTable({ state }: { state: SimulationState }) {
+  return (
+    <div className="cc-panel cc-table-wrap">
+      <table className="cc-table">
+        <caption>Warehouse stock (units)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Warehouse</th>
+            {STOCK_ITEMS.map((item) => (
+              <th scope="col" key={item}>
+                {item}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {state.suppliers.map((s) => (
+            <tr key={s.id}>
+              <th scope="row">{s.name}</th>
+              {STOCK_ITEMS.map((item) => (
+                <td className="num" key={item}>
+                  {(s.inventory[item] ?? 0).toLocaleString('en-IN')}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

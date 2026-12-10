@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeState } from '../../test/fixtures';
-import { clock, kpis, projector, requestState, serviceChips } from './derive';
+import { clock, kpis, projector, requestState, serviceChips, sitrep } from './derive';
 
 describe('command centre maths', () => {
   it('derives request progress from orders', () => {
@@ -63,5 +63,24 @@ describe('command centre maths', () => {
   it('shows simulation time in Indian Standard Time', () => {
     expect(clock('2025-11-15T00:30:00Z')).toMatch(/06:00/);
     expect(clock('not a date')).toBe('');
+  });
+});
+
+describe('situation report', () => {
+  it('summarises the worst flood, blocked trucks, deliveries and stock', () => {
+    expect(sitrep(makeState())).toEqual([
+      'Adyar riverbank: flood severity 3/5 — heavy rain.',
+      '1 of 2 relief trucks are blocked by water.',
+      '1 delivery route planned around flooded roads.',
+      '1 of 2 relief requests delivered; 30 people still waiting.',
+      'Guindy medical depot holds the most drinking water (100 units).',
+    ]);
+  });
+
+  it('reads well on a quiet map', () => {
+    const calm = sitrep(makeState({ hazards: [], suppliers: [], vehicles: [], routes: [] }));
+    expect(calm[0]).toBe('No flood zones reported yet.');
+    expect(calm[1]).toBe('All 0 relief trucks have a dry road.');
+    expect(calm).toHaveLength(4);
   });
 });

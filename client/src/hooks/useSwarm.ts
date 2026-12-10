@@ -20,9 +20,9 @@ function parse(data: unknown): unknown {
 }
 
 /**
- * The live swarm: loads a snapshot, then (while `live`) follows `/api/stream`.
+ * The live swarm: loads a snapshot, then follows `/api/stream`.
  * The server only advances the simulation while at least one stream is open,
- * so pausing here genuinely pauses the swarm for this visitor.
+ * so the stream is opened once on mount and closed on unmount.
  */
 export function useSwarm() {
   const [state, setState] = useState<SimulationState | null>(null);
@@ -47,7 +47,7 @@ export function useSwarm() {
         setConnection((c) => (c === 'loading' ? 'paused' : c));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setConnection((c) => (c === 'loading' ? 'offline' : c));
+        if (!controller.signal.aborted) setConnection((c) => (c === 'live' ? c : 'offline'));
       });
     api
       .status(controller.signal)
@@ -60,11 +60,6 @@ export function useSwarm() {
     sourceRef.current?.close();
     sourceRef.current = null;
   }, []);
-
-  const pause = useCallback(() => {
-    stop();
-    setConnection('paused');
-  }, [stop]);
 
   const start = useCallback(() => {
     if (sourceRef.current || typeof EventSource === 'undefined') return;
@@ -87,7 +82,11 @@ export function useSwarm() {
     };
   }, [refreshStatus]);
 
-  useEffect(() => stop, [stop]);
+  // The swarm runs by itself: follow the live stream from the first render.
+  useEffect(() => {
+    start();
+    return stop;
+  }, [start, stop]);
 
   const run = useCallback(
     async (action: () => Promise<SimulationState>) => {
@@ -110,9 +109,6 @@ export function useSwarm() {
     feed,
     connection,
     error,
-    start,
-    pause,
-    step: () => run(api.tick),
     escalate: () => run(api.escalate),
     refresh: () => run(() => api.state()),
   };

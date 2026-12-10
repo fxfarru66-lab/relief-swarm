@@ -38,6 +38,15 @@ export default function DotGlobe({ markers, focus, className = '' }: Props) {
     const settings = { ...GLOBE, autorotate: GLOBE.autorotate && !still };
     const api = createScene(THREE, OrbitControls, canvas, R, REF);
     apiRef.current = api;
+    // The globe sits in a scrolling page: the mouse wheel must scroll the page,
+    // never zoom (zoom is driven by `focus`). On touch screens the globe is not
+    // draggable at all, so a swipe always scrolls.
+    api.controls.enableZoom = false;
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      api.controls.enabled = false;
+      canvas.style.touchAction = 'pan-y';
+      canvas.style.cursor = 'default';
+    }
     api.camera.position.set(...ll(OPENING_VIEW.lng, OPENING_VIEW.lat, REF));
     const pts = generate(GLOBE.density, GLOBE.dist);
     api.setPoints(pts.pos, pts.scale, pts.rand);

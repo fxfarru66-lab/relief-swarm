@@ -117,3 +117,29 @@ export function clock(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : IST.format(d);
 }
+
+/** A plain-language situation report, the way a duty officer would read it out. */
+export function sitrep(state: SimulationState): string[] {
+  const k = kpis(state);
+  const worst = [...state.hazards].sort((a, b) => b.severity - a.severity)[0];
+  const blocked = state.vehicles.filter((v) => v.status === 'blocked').length;
+  const delivered = state.requests.filter((r) => requestState(state, r.id) === 'delivered').length;
+  const wettest = [...state.suppliers].sort(
+    (a, b) => (b.inventory.water ?? 0) - (a.inventory.water ?? 0),
+  )[0];
+  return [
+    worst
+      ? `${worst.name}: flood severity ${worst.severity}/5 — ${worst.cause.toLowerCase()}.`
+      : 'No flood zones reported yet.',
+    blocked
+      ? `${blocked} of ${k.trucks} relief trucks are blocked by water.`
+      : `All ${k.trucks} relief trucks have a dry road.`,
+    `${k.saferRoutes} delivery route${k.saferRoutes === 1 ? '' : 's'} planned around flooded roads.`,
+    `${delivered} of ${state.requests.length} relief requests delivered; ${k.peopleWaiting.toLocaleString('en-IN')} people still waiting.`,
+    ...(wettest
+      ? [
+          `${wettest.name} holds the most drinking water (${(wettest.inventory.water ?? 0).toLocaleString('en-IN')} units).`,
+        ]
+      : []),
+  ];
+}
