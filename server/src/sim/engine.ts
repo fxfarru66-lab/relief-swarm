@@ -31,7 +31,10 @@ export interface SimulationChange {
 }
 
 /** Create a simulation that queues commands and publishes each state change to its subscribers. */
-export function createSimulation(seed: number, services = createServices(readConfig({}))) {
+export function createSimulation(
+  seed: number,
+  services = createServices(readConfig({ NODE_ENV: process.env.NODE_ENV })),
+) {
   const { weatherTimeline, ...scenario } = createScenario(seed);
   const listeners = new Set<(change: SimulationChange) => void>();
   let sequence = 0;
@@ -158,6 +161,7 @@ export function createSimulation(seed: number, services = createServices(readCon
         ...services.status,
         gemini: geminiMode,
         weather: services.weather.mode,
+        rainfall: services.weather.rainfall,
         routes: sources.size > 1 ? 'mixed' : (state.routes[0]?.source ?? services.status.routes),
       };
     },

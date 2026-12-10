@@ -1,6 +1,7 @@
 import { drawBlobs, type Blob } from './ink';
-import { T, clamp01, easeInOut3, easeOut3, inkLife, span, swooshAt } from './inkMotion';
-import { pushTrail, type InkBrush, type Trail } from './inkBrush';
+import { clamp01, easeOut3, inkLife } from './inkMotion';
+import type { InkBrush, Trail } from './inkBrush';
+import { createHeroInk } from './inkHero';
 import type { InkCanvases } from './inkCanvases';
 import type { InkRefs } from './useMoltenInk';
 
@@ -19,72 +20,11 @@ export function createInkScenes(
   still: boolean,
 ) {
   const { inkGl, worksGl, footGl, dpr, boxes } = canvases;
-  const heroTrail: Trail[] = [];
+  const heroInk = inkGl && !still ? createHeroInk(hero, inkGl, canvases) : null;
   const footTrail: Trail[] = [];
   const chain = Array.from({ length: 9 }, () => ({ x: 0, y: 0 }));
   let chainInit = false;
   let wander = 0;
-  let swooshU = 0;
-
-  function drawHero(t: number, tn: number) {
-    const { hero: heroBox, name: nameBox } = boxes;
-    if (inkGl && inView(hero)) {
-      const hr = hero.getBoundingClientRect();
-      const blobs: Blob[] = [];
-      const unit = nameBox.h / 180;
-      if (!still && t >= T.heroIn) {
-        const dropK = easeOut3(span(t, [T.heroIn, T.heroIn + 0.5]));
-        for (let j = 0; j < 14; j++) {
-          const u = j / 13;
-          const wob = Math.sin(tn * 1.7 - u * 4) * 6 * (1 - u);
-          blobs.push({
-            x: heroBox.w * (0.3 + 0.14 * u) + wob,
-            y:
-              nameBox.top +
-              nameBox.h * (0.04 - 0.38 * u + 0.11 * u * u) +
-              Math.sin(tn * 2.1 - u * 3) * 3 * u,
-            r: Math.max(14, 42 * (1 - u)) * unit * dropK,
-          });
-        }
-        if (t < T.swoosh[1] + 0.05) {
-          const u = easeInOut3(span(t, T.swoosh));
-          const step = 38 * unit;
-          while (swooshU < u) {
-            const p = swooshAt(swooshU);
-            const hx = p[0] * heroBox.w;
-            const hy = nameBox.top + p[1] * nameBox.h;
-            const last = heroTrail[heroTrail.length - 1];
-            if (!last || Math.hypot(last.x - hx, last.y - hy) >= step)
-              pushTrail(
-                heroTrail,
-                hx,
-                hy,
-                31 * unit * (0.88 + 0.2 * Math.sin(swooshU * 9)),
-                1.2,
-                tn - (t - T.swoosh[0]) + swooshU * 1.6,
-              );
-            swooshU += 0.004;
-          }
-        }
-      }
-      const lx = brush.x - hr.left;
-      const ly = brush.y - hr.top;
-      if (!still && t > T.heroIn + 0.4 && lx > 0 && ly > 0 && lx < heroBox.w && ly < heroBox.h) {
-        const d = brush.distance;
-        if (d > 8) brush.stroke(heroTrail, lx, ly, (20 + 12 * Math.min(1, d / 60)) * unit, 0.35);
-      }
-      for (let i = heroTrail.length - 1; i >= 0; i--) {
-        const b = heroTrail[i];
-        const k = inkLife(tn - b.born, b.hold);
-        if (k <= 0) {
-          heroTrail.splice(i, 1);
-          continue;
-        }
-        blobs.push({ x: b.x, y: b.y + (1 - k) * 18 * unit, r: b.r * Math.sqrt(k) });
-      }
-      drawBlobs(inkGl, dpr, blobs.slice(-64), 0, [0.05, 0.05, 0.05], tn);
-    }
-  }
 
   function drawWorks(tn: number, vh: number) {
     const worksBox = boxes.works;
@@ -187,5 +127,5 @@ export function createInkScenes(
     }
   }
 
-  return { drawHero, drawWorks, drawFooter };
+  return { heroInk, drawWorks, drawFooter };
 }

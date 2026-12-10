@@ -11,7 +11,7 @@ import {
 import { useMoltenInk } from '../fx/useMoltenInk';
 import type { DisasterFeed } from '../hooks/useDisasters';
 import { AgentGrid } from './AgentGrid';
-import { chipName, HeroLive, LiquidBeacon } from './HeroParts';
+import { chipName, HeroLive } from './HeroParts';
 import { MANIFESTO, TAGLINE, TILES, TITLE } from './content';
 import '../styles/hazard-ink.css';
 
@@ -105,7 +105,15 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
         </div>
         <canvas ref={ink.ink} className="ink-inkc" aria-hidden="true" />
         <div ref={ink.gadget} className="ink-gadget" aria-hidden="true" style={{ opacity: 0 }}>
-          <LiquidBeacon />
+          <img
+            className="ink-drone"
+            src="/agents/drone.webp"
+            alt=""
+            width={720}
+            height={720}
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
       </header>
 

@@ -121,10 +121,24 @@ describe('ReliefSwarm site', () => {
   });
 
   it('puts the scenario on a real map with a text alternative and legend', async () => {
-    stubFetch(defaultRoutes());
+    stubFetch({
+      ...defaultRoutes(),
+      '/api/status': () =>
+        Response.json({
+          ...STATUS,
+          weather: 'live',
+          rainfall: { source: 'Open-Meteo', peakMmHr: 0 },
+        }),
+    });
     render(<App />);
     const map = await screen.findByRole('region', { name: /street map of south-west Chennai/i });
     expect(map.getAttribute('aria-label')).toContain('2 trucks (1 blocked)');
+    expect(
+      await screen.findByText(/Peak rainfall is 0 mm\/hr across reporting zones/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open-Meteo' }).getAttribute('href')).toBe(
+      'https://open-meteo.com/',
+    );
     expect(screen.getByRole('list', { name: 'Map legend' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });

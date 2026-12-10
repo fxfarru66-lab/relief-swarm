@@ -14,7 +14,9 @@ export function prepareInkCanvases(
   const lg = !skip && lc ? makeGl(lc, LOADER_FRAG) : null;
   if ((skip || !lg) && loaderEl) loaderEl.style.display = 'none';
 
-  const inkGl = refs.ink.current ? makeGl(refs.ink.current, INK_FRAG) : null;
+  const inkGl = refs.ink.current
+    ? makeGl(refs.ink.current, '#define CURSOR_INK\n' + INK_FRAG)
+    : null;
   const worksGl = refs.worksCanvas.current ? makeGl(refs.worksCanvas.current, INK_FRAG) : null;
   const footGl = refs.footCanvas.current ? makeGl(refs.footCanvas.current, INK_FRAG) : null;
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);

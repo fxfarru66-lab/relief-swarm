@@ -90,7 +90,7 @@ export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
 
     const brush = createInkBrush();
     window.addEventListener('pointermove', brush.onMove, { passive: true });
-    const { drawHero, drawWorks, drawFooter } = createInkScenes(refs, hero, canvases, brush, still);
+    const { heroInk, drawWorks, drawFooter } = createInkScenes(refs, hero, canvases, brush, still);
 
     let raf = 0;
     let lastReel = -1;
@@ -127,7 +127,7 @@ export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
         gd.style.transform = `translate(-50%,calc(-50% + ${((1 - k) * 40 + bob).toFixed(1)}px)) rotate(${tilt.toFixed(2)}deg)`;
       }
 
-      drawHero(t, tn);
+      heroInk?.draw(t, tn);
 
       const reel = refs.reel.current;
       const card = refs.reelCard.current;
@@ -183,6 +183,7 @@ export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
       alive = false;
       cancelAnimationFrame(raf);
       ro?.disconnect();
+      heroInk?.dispose();
       window.removeEventListener('pointermove', brush.onMove);
       window.removeEventListener('keydown', skipIntro);
       window.removeEventListener('pointerdown', skipIntro);

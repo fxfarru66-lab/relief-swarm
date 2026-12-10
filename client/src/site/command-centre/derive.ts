@@ -96,7 +96,13 @@ export function serviceChips(status: ServiceStatus | null) {
     { name: 'Gemini', value: status ? gemini[status.gemini] : '…', icon: 'spark' },
     {
       name: 'Weather',
-      value: status ? (status.weather === 'live' ? 'Weather API live' : 'simulated') : '…',
+      value: status
+        ? status.weather === 'live'
+          ? 'Weather API live'
+          : status.weather === 'mixed'
+            ? 'live + simulated'
+            : 'simulated'
+        : '…',
       icon: 'rain',
     },
     {

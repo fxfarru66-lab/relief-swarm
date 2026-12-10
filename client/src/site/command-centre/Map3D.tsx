@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import type { SimulationState } from '../../api/types';
 import { C, CENTER, shapes } from './mapData';
+import { styleChennaiMap } from './mapStyle';
 
 setWorkerUrl(workerUrl);
 
@@ -76,10 +77,7 @@ export default function Map3D({ state }: { state: SimulationState }) {
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
 
     map.on('load', () => {
-      if (map.getLayer('building-3d')) {
-        map.setPaintProperty('building-3d', 'fill-extrusion-color', '#f4ebe4');
-        map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.92);
-      }
+      styleChennaiMap(map);
       map.addSource('relief', { type: 'geojson', data: toGeoJson(latest.current) });
       map.addLayer({
         id: 'relief-hazards',

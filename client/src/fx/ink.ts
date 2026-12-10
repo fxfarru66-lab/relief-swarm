@@ -24,12 +24,23 @@ export const INK_FRAG = [
   'uniform vec2 uRes;uniform float uDpr;uniform vec3 uPts[64];uniform int uCount;uniform float uTime;',
   'uniform vec3 uInk;uniform int uMode;uniform sampler2D uTex;uniform float uHasTex;',
   'float field(vec2 q){float f=0.;for(int i=0;i<64;i++){if(i>=uCount)break;vec3 b=uPts[i];vec2 d=q-b.xy;float k=clamp(1.-dot(d,d)/(4.*b.z*b.z+.001),0.,1.);f+=2.37*k*k*k;}return f;}',
+  '#ifdef CURSOR_INK',
+  'uniform sampler2D uStroke; uniform bool uWet;',
+  '#endif',
   'void main(){',
   ' vec2 q=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr;',
   ' float f=field(q);',
-  ' float w=fwidth(f)*1.2+0.02;',
-  ' float a=smoothstep(1.-w,1.+w,f);',
   ' vec2 uv=gl_FragCoord.xy/uRes;',
+  ' float opacity=1.;',
+  '#ifdef CURSOR_INK',
+  ' if(uWet){',
+  '  vec2 ink=texture2D(uStroke,uv).rg / .22;',
+  '  opacity=(f+ink.g)/max(f+ink.r,.001);',
+  '  f+=ink.r;',
+  ' }',
+  '#endif',
+  ' float w=fwidth(f)*1.2+0.02;',
+  ' float a=smoothstep(1.-w,1.+w,f)*opacity;',
   ' vec4 tex=uHasTex>0.5?texture2D(uTex,uv):vec4(0.);',
   ' vec3 col;',
   ' if(uMode==1){',
@@ -98,6 +109,31 @@ export interface Gl {
   gl: WebGLRenderingContext;
   u: (name: string) => WebGLUniformLocation | null;
   tex: WebGLTexture | null;
+  bind: () => void;
+}
+
+export function inkProgram(gl: WebGLRenderingContext, vert: string, frag: string) {
+  const program = gl.createProgram();
+  if (!program) return null;
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vert],
+    [gl.FRAGMENT_SHADER, frag],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.bindAttribLocation(program, 0, 'p');
+  gl.linkProgram(program);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  gl.deleteProgram(program);
+  return null;
 }
 
 /** Compile a full-screen-triangle program; a canvas without working WebGL hides itself. */
@@ -116,34 +152,23 @@ export function makeGl(canvas: HTMLCanvasElement, frag: string): Gl | null {
   if (!gl || gl.isContextLost()) return off();
   gl.getExtension('OES_standard_derivatives');
   const ctx = gl;
-  const shader = (type: number, src: string) => {
-    const s = ctx.createShader(type);
-    if (!s) return null;
-    ctx.shaderSource(s, src);
-    ctx.compileShader(s);
-    return ctx.getShaderParameter(s, ctx.COMPILE_STATUS) ? s : null;
-  };
-  const vs = shader(gl.VERTEX_SHADER, VERT);
-  const fs = shader(gl.FRAGMENT_SHADER, '#extension GL_OES_standard_derivatives : enable\n' + frag);
-  if (!vs || !fs) return off();
-  const prog = gl.createProgram();
+  const prog = inkProgram(gl, VERT, '#extension GL_OES_standard_derivatives : enable\n' + frag);
   if (!prog) return off();
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return off();
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const triangle = gl.createBuffer();
+  const bind = () => {
+    ctx.useProgram(prog);
+    ctx.bindBuffer(ctx.ARRAY_BUFFER, triangle);
+    ctx.enableVertexAttribArray(0);
+    ctx.vertexAttribPointer(0, 2, ctx.FLOAT, false, 0, 0);
+  };
+  bind();
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const cache = new Map<string, WebGLUniformLocation | null>();
   const u = (n: string) => {
     if (!cache.has(n)) cache.set(n, ctx.getUniformLocation(prog, n));
     return cache.get(n) ?? null;
   };
-  return { gl, u, tex: null };
+  return { gl, u, tex: null, bind };
 }
 
 export function uploadTex(g: Gl, src: HTMLCanvasElement) {
@@ -181,8 +206,11 @@ export function drawBlobs(
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   const n = Math.min(64, blobs.length);
-  pts.fill(0);
-  for (let i = 0; i < n; i++) pts.set([blobs[i].x, blobs[i].y, blobs[i].r], i * 3);
+  for (let i = 0; i < n; i++) {
+    pts[i * 3] = blobs[i].x;
+    pts[i * 3 + 1] = blobs[i].y;
+    pts[i * 3 + 2] = blobs[i].r;
+  }
   gl.uniform2f(g.u('uRes'), gl.canvas.width, gl.canvas.height);
   gl.uniform1f(g.u('uDpr'), dpr);
   gl.uniform3fv(g.u('uPts'), pts);

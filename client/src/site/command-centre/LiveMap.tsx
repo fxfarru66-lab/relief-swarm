@@ -2,7 +2,7 @@
 import { APIProvider, Map as GoogleMap, useMap } from '@vis.gl/react-google-maps';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
-import type { SimulationState } from '../../api/types';
+import type { ServiceStatus, SimulationState } from '../../api/types';
 import { centroid, supportsWebGL } from '../../components/globe/markers';
 import { C, CENTER, describeMap, shapes, ZOOM } from './mapData';
 
@@ -64,7 +64,13 @@ function GoogleOverlays({ state }: { state: SimulationState }) {
  * OpenFreeMap's open vector tiles with extruded buildings. Hazard zones rise
  * out of the streets as red columns, taller the more severe they are.
  */
-export default function LiveMap({ state }: { state: SimulationState }) {
+export default function LiveMap({
+  state,
+  rainfall,
+}: {
+  state: SimulationState;
+  rainfall?: ServiceStatus['rainfall'];
+}) {
   const [key, setKey] = useState<string | null | undefined>(undefined);
   const webgl = useMemo(supportsWebGL, []);
   useEffect(() => {
@@ -84,6 +90,18 @@ export default function LiveMap({ state }: { state: SimulationState }) {
       <figcaption>
         <h3 id="map-title">Live map</h3>
         <p>{describeMap(state)}</p>
+        {rainfall && (
+          <p>
+            Peak rainfall is {rainfall.peakMmHr.toLocaleString('en-IN')} mm/hr across reporting
+            zones
+            {' · '}
+            {rainfall.source === 'Open-Meteo' ? (
+              <a href="https://open-meteo.com/">Open-Meteo</a>
+            ) : (
+              rainfall.source
+            )}
+          </p>
+        )}
       </figcaption>
       <div
         className="cc-map-frame"

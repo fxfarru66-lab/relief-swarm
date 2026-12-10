@@ -81,7 +81,7 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
             </div>
             <div data-reveal="">
               <Suspense fallback={<p className="cc-panel">Loading the map…</p>}>
-                <LiveMap state={state} />
+                <LiveMap state={state} rainfall={status?.rainfall} />
               </Suspense>
             </div>
             <div data-reveal="">

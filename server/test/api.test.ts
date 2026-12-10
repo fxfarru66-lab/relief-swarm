@@ -1,5 +1,5 @@
 import http from 'supertest';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 import {
@@ -31,10 +31,31 @@ it('reports configured integrations and omits credentials', async () => {
   );
   await http(configured).get('/api/status').expect(200, {
     gemini: 'standby',
-    weather: 'live',
+    weather: 'sim',
     routes: 'google-routes',
     store: 'memory',
   });
+});
+
+it('reports live Open-Meteo rainfall after a keyless production tick', async () => {
+  const fetcher = vi.fn<typeof fetch>(async () =>
+    Response.json({ current: { interval: 900, precipitation: 3, rain: 1 } }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  try {
+    const api = http(createApp(readConfig({ NODE_ENV: 'production' })));
+    const state = (await api.post('/api/sim/tick').expect(200)).body as SimulationState;
+    expect(state.hazards[0].cause).toContain('12 mm/hr');
+    expect((await api.get('/api/status').expect(200)).body).toMatchObject({
+      weather: 'live',
+      rainfall: { source: 'Open-Meteo', peakMmHr: 12 },
+    });
+    expect(
+      fetcher.mock.calls.every(([url]) => new URL(String(url)).hostname === 'api.open-meteo.com'),
+    ).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it('serves a complete seeded Chennai snapshot and valid domain records', async () => {

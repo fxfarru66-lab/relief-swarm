@@ -113,6 +113,7 @@ export interface SimulationState {
 export interface ServiceStatus {
   gemini: 'off' | 'standby' | 'live' | 'fallback';
   weather: string;
+  rainfall?: { source: 'Google Weather' | 'Open-Meteo'; peakMmHr: number };
   routes: string;
   store: string;
 }

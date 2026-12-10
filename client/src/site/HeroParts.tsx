@@ -8,40 +8,6 @@ interface HeroLiveProps {
   disasters: DisasterFeed | null;
 }
 
-/**
- * The hero's "gadget": a frosted-glass emblem with red-hot liquid glowing and
- * slowly churning behind it, like the template's translucent gamepad.
- */
-export function LiquidBeacon() {
-  return (
-    <div className="beacon">
-      <div className="beacon-liquid">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="beacon-glass">
-        <svg viewBox="0 0 100 100">
-          <path
-            d="M50 14 88 80a4 4 0 0 1-3.5 6h-69A4 4 0 0 1 12 80Z"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="6"
-            strokeLinejoin="round"
-          />
-          <g fill="#fff">
-            <circle cx="50" cy="60" r="6" />
-            <circle cx="36" cy="72" r="4.5" />
-            <circle cx="64" cy="72" r="4.5" />
-            <circle cx="50" cy="42" r="4.5" />
-          </g>
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 /** "Flood in Malaysia" → "Flood · Malaysia"; named storms keep their name. */
 export function chipName(e: Disaster) {
   const place = e.name.includes(' in ') ? e.name.slice(e.name.lastIndexOf(' in ') + 4) : e.name;

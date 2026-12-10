@@ -45,11 +45,13 @@ const MAP_SOURCES = {
     'https://maps.gstatic.com',
     'https://*.googleapis.com',
     'https://tiles.openfreemap.org',
+    'https://s3.amazonaws.com',
   ],
   connect: [
     'https://maps.googleapis.com',
     'https://*.googleapis.com',
     'https://tiles.openfreemap.org',
+    'https://s3.amazonaws.com',
   ],
 };
 

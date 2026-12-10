@@ -5,8 +5,10 @@ import type { GeminiClient } from '../src/services/gemini.js';
 import { createSimulation } from '../src/sim/engine.js';
 import { logger } from '../src/lib/logger.js';
 
+const config = readConfig({ NODE_ENV: 'test' });
+
 it('serializes concurrent commands, writes orders in order, and keeps ticks independent of slow or failed persistence', async () => {
-  const services = createServices(readConfig({}));
+  const services = createServices(config);
   let resumeWrite!: () => void;
   let resumeWeather!: () => void;
   const slowWeather = new Promise<void>((resolve) => {
@@ -56,7 +58,7 @@ it('serializes concurrent commands, writes orders in order, and keeps ticks inde
 });
 
 it('starts a single decision per tick, skips unchanged demand and responds to a new request', async () => {
-  const services = createServices(readConfig({}));
+  const services = createServices(config);
   const generate = vi.fn<GeminiClient['generate']>(async () => ({
     role: 'model',
     parts: [{ text: 'Awaiting depot confirmation.' }],
@@ -89,7 +91,7 @@ it('safely reroutes immediately and passes escalation context to the next eligib
       parts: [{ text: 'The canal crossing closed, so the truck is using the dry road.' }],
     });
   const sim = createSimulation(42, {
-    ...createServices(readConfig({})),
+    ...createServices(config),
     gemini: { available: true, generate },
   });
   expect(sim.status.gemini).toBe('standby');
