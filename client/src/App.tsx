@@ -1,65 +1,66 @@
-import { useEffect, useState } from 'react';
-import { GlobeHero } from './components/globe/GlobeHero';
+import { useEffect, useRef, useState } from 'react';
+import { useSwarm } from './hooks/useSwarm';
+import { CommandCentre } from './site/command-centre/CommandCentre';
+import { InkPage } from './site/InkPage';
 
-const capabilities = [
-  ['Weather Sentinel and Fleet Tracker', 'monitors weather conditions and vehicle locations'],
-  ['Supply Scout', 'identifies available supplies'],
-  ['Route Planner', 'determines safe delivery routes'],
-  ['Needs Assessor and Coordinator', 'autonomously coordinates relief orders and deliveries'],
-];
+const SEEN_KEY = 'reliefswarm:intro-seen';
+
+/** The loader plays once per browser session. */
+function useSeenIntro() {
+  const [seen] = useState(() => {
+    try {
+      return sessionStorage.getItem(SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Storage blocked (private mode): the loader simply plays again.
+    }
+  }, []);
+  return seen;
+}
 
 export function App() {
-  const [status, setStatus] = useState<'Checking…' | 'OK' | 'Unavailable'>('Checking…');
+  const swarm = useSwarm();
+  const skipLoader = useSeenIntro();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { start, connection } = swarm;
 
+  // The swarm comes alive the first time the command centre scrolls into view.
+  const autoStarted = useRef(false);
   useEffect(() => {
-    const controller = new AbortController();
-    async function checkHealth() {
-      try {
-        const response = await fetch('/api/health', { signal: controller.signal });
-        const healthy = response.ok && (await response.json())?.status === 'ok';
-        if (!controller.signal.aborted) setStatus(healthy ? 'OK' : 'Unavailable');
-      } catch {
-        if (!controller.signal.aborted) setStatus('Unavailable');
+    const el = document.getElementById('command-centre');
+    if (!el || typeof IntersectionObserver === 'undefined' || connection !== 'paused') return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !autoStarted.current) {
+        autoStarted.current = true;
+        start();
       }
-    }
-    void checkHealth();
-    return () => controller.abort();
-  }, []);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [start, connection]);
+
+  const startAndShow = () => {
+    autoStarted.current = true;
+    start();
+    const heading = headingRef.current;
+    heading?.scrollIntoView({ block: 'start' });
+    heading?.focus({ preventScroll: true });
+  };
 
   return (
     <>
-      <a className="skip-link" href="#main">
-        Skip to main content
+      <a className="skip-link" href="#command-centre">
+        Skip to the command centre
       </a>
-      <header>
-        <div className="frame masthead">
-          <span className="brand">ReliefSwarm</span>
-          <span className="health" role="status">
-            API health <strong data-status={status}>{status}</strong>
-          </span>
-        </div>
-      </header>
-      <main id="main" className="frame" tabIndex={-1}>
-        <h1>Autonomous Emergency Response &amp; Supply Chain Logistics Swarm</h1>
-        <GlobeHero />
-        <section aria-labelledby="agents">
-          <h2 id="agents">A collaborative network of specialised AI agents</h2>
-          <p className="section-note">Planned capabilities for disaster relief operations</p>
-          <ul className="capabilities">
-            {capabilities.map(([agents, capability]) => (
-              <li key={capability}>
-                <h3>{capability}</h3>
-                <p>{agents}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
-      <footer>
-        <div className="frame">
-          <a href="/api/health">View API health response</a>
-        </div>
-      </footer>
+      <InkPage state={swarm.state} skipLoader={skipLoader} onStart={startAndShow}>
+        <CommandCentre ref={headingRef} swarm={swarm} />
+      </InkPage>
     </>
   );
 }

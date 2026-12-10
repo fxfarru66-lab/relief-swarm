@@ -1,37 +1,170 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from './App';
+import { FakeEventSource, makeState, STATUS } from './test/fixtures';
+
+type Handler = (init?: RequestInit) => Response | Promise<Response>;
+
+function stubFetch(routes: Record<string, Handler>) {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    const handler = routes[url];
+    // A fresh Response per call: bodies can only be read once.
+    return Promise.resolve(
+      handler ? handler(init) : Response.json({ error: 'Not Found' }, { status: 404 }),
+    );
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const defaultRoutes = (): Record<string, Handler> => ({
+  '/api/state': () => Response.json(makeState()),
+  '/api/status': () => Response.json(STATUS),
+});
+
+beforeEach(() => {
+  FakeEventSource.instances = [];
+  vi.stubGlobal('EventSource', FakeEventSource);
+});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  sessionStorage.clear();
 });
 
-describe('ReliefSwarm shell', () => {
-  it('reports API health and has no detectable accessibility violations', async () => {
-    // A fresh Response per call: the health check and the globe's state request each read a body.
-    const fetchHealth = vi.fn(() => Promise.resolve(Response.json({ status: 'ok' })));
-    vi.stubGlobal('fetch', fetchHealth);
+describe('ReliefSwarm site', () => {
+  it('renders the full story with no detectable accessibility violations', async () => {
+    stubFetch(defaultRoutes());
     const { container } = render(<App />);
 
-    expect(screen.getByRole('status').textContent).toContain('Checking');
-    await screen.findByText('OK');
-    expect(fetchHealth).toHaveBeenCalledWith('/api/health', { signal: expect.anything() });
-    const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
-    expect(skipLink.getAttribute('href')).toBe('#' + screen.getByRole('main').id);
-    const result = await axe(container);
-    expect(result.violations).toEqual([]);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'ReliefSwarm — Autonomous Emergency Response & Supply Chain Logistics Swarm',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Floods cut roads.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Six agents. Six Google services.' })).toBeTruthy();
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(await screen.findByText('People reached')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Skip to the command centre' }).getAttribute('href'),
+    ).toBe('#command-centre');
+
+    expect(await axe(container)).toHaveProperty('violations', []);
   });
 
-  it.each([
-    ['a network failure', () => Promise.reject(new Error('offline'))],
-    ['an error response', () => Promise.resolve(new Response(null, { status: 503 }))],
-    ['an unexpected payload', () => Promise.resolve(Response.json({ status: 'unknown' }))],
-  ] as const)('announces an unavailable API after %s', async (_reason, fetchHealth) => {
-    vi.stubGlobal('fetch', fetchHealth);
+  it('shows KPIs, the map and the service status from the snapshot', async () => {
+    stubFetch(defaultRoutes());
     render(<App />);
-    await screen.findByText('Unavailable');
-    expect(screen.getByRole('status').textContent).toContain('Unavailable');
+
+    const reached = (await screen.findByText('People reached')).closest('div');
+    expect(reached?.textContent).toContain('120');
+    expect(reached?.textContent).toContain('of 150');
+    expect(screen.getByRole('img', { name: /1 flood zone, 2 trucks \(1 blocked\)/ })).toBeTruthy();
+    expect(await screen.findByText('road-graph A*')).toBeTruthy();
+    expect(screen.getByText('off · rule engine')).toBeTruthy();
+    expect(screen.getByText('Dispatched Relief truck 1 for request-1.')).toBeTruthy();
+  });
+
+  it('starts the live stream and follows state frames', async () => {
+    stubFetch(defaultRoutes());
+    render(<App />);
+    await screen.findByText('People reached');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start the swarm' })[0]);
+    const source = FakeEventSource.instances[0];
+    expect(source.url).toBe('/api/stream');
+
+    act(() => source.emit('state', makeState({ tick: 9, stormLevel: 3 })));
+    expect(await screen.findByText('Live — agents working')).toBeTruthy();
+    expect(screen.getByText('step 9')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause the swarm' }));
+    expect(source.readyState).toBe(FakeEventSource.CLOSED);
+    expect(screen.getByText('Paused')).toBeTruthy();
+  });
+
+  it('offers the map as a table', async () => {
+    stubFetch(defaultRoutes());
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show as table' }));
+    const table = screen.getByRole('table', { name: 'Everything on the operations map' });
+    expect(within(table).getByRole('rowheader', { name: 'Adyar riverbank' })).toBeTruthy();
+    expect(within(table).getByText('Blocked by flood')).toBeTruthy();
+  });
+
+  it('escalates the storm through the API', async () => {
+    const fetchMock = stubFetch({
+      ...defaultRoutes(),
+      '/api/sim/escalate': () => Response.json(makeState({ stormLevel: 4 })),
+    });
+    render(<App />);
+    await screen.findByText('People reached');
+    fireEvent.click(screen.getByRole('button', { name: 'Escalate the storm' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/sim/escalate',
+        expect.objectContaining({ method: 'POST' }),
+      ),
+    );
+    const storm = screen.getByText('Storm level').closest('div');
+    await waitFor(() => expect(storm?.textContent).toContain('4'));
+  });
+
+  it('sends a relief request and shows server field errors', async () => {
+    let reply: Handler = () =>
+      Response.json(
+        { error: 'Invalid request body', fieldErrors: { peopleAffected: ['Too small'] } },
+        { status: 400 },
+      );
+    const fetchMock = stubFetch({ ...defaultRoutes(), '/api/requests': (init) => reply(init) });
+    render(<App />);
+    const send = await screen.findByRole('button', { name: 'Send relief request' });
+
+    fireEvent.click(send);
+    expect(await screen.findByText('Too small')).toBeTruthy();
+    expect(screen.getByLabelText('People affected').getAttribute('aria-invalid')).toBe('true');
+
+    reply = () => Response.json({ ...makeState().requests[0], id: 'request-3' }, { status: 201 });
+    fireEvent.click(send);
+    expect(await screen.findByText(/Request request-3 received for Saidapet/)).toBeTruthy();
+    const body = JSON.parse(
+      String(fetchMock.mock.calls.find(([url]) => url === '/api/requests')?.[1]?.body),
+    ) as { peopleAffected: number; items: { item: string }[] };
+    expect(body.peopleAffected).toBe(120);
+    expect(body.items.map((i) => i.item)).toEqual(['water', 'food']);
+  });
+
+  it('validates the request form before calling the server', async () => {
+    const fetchMock = stubFetch(defaultRoutes());
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('People affected'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'water' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'food' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send relief request' }));
+    expect(screen.getByText('Enter how many people need help (1 or more).')).toBeTruthy();
+    expect(screen.getByText('Choose at least one supply.')).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/requests')).toBe(false);
+  });
+
+  it('lets the visitor fly the globe to the affected area', () => {
+    stubFetch(defaultRoutes());
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Fly to the affected area' }));
+    expect(screen.getByText('Showing Chennai, India — flood-affected area')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to the whole planet' })).toBeTruthy();
+  });
+
+  it('explains when the server cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline'))),
+    );
+    render(<App />);
+    expect(await screen.findByText('Server unreachable')).toBeTruthy();
+    expect(screen.getByText(/could not be reached/)).toBeTruthy();
   });
 });

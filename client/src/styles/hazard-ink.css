@@ -1,0 +1,538 @@
+/* Hazard Ink — layout ported from the Molten Ink template (MIT, Kedhareswer Naidu). */
+
+.ink-root {
+  position: relative;
+  width: 100%;
+  background: var(--yellow);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+/* ── Hero ─────────────────────────────────────────────── */
+.ink-hero {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ink-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.ink-loader canvas,
+.ink-inkc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ink-nav {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 26px) var(--gutter);
+}
+.ink-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.ink-logo svg {
+  width: 22px;
+  height: 22px;
+}
+.ink-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 7px 13px;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.ink-pill:hover {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.ink-head {
+  position: absolute;
+  z-index: 1;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ink-mark {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.08em;
+  line-height: 0.86;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.ink-name {
+  font-weight: 800;
+  font-size: clamp(56px, 10vw, 180px);
+  letter-spacing: -0.065em;
+}
+.ink-script {
+  font-family: var(--script);
+  font-weight: 700;
+  font-size: clamp(52px, 9vw, 160px);
+  letter-spacing: -0.02em;
+  line-height: 0.7;
+  padding: 0 0.14em;
+  margin: 0 -0.14em;
+  mask-image: linear-gradient(90deg, #000 var(--w, 100%), transparent calc(var(--w, 100%) + 6%));
+}
+.ink-tag {
+  max-width: 34ch;
+  margin: calc(clamp(56px, 10vw, 180px) * 0.26 + 10px) 0 0;
+  font-size: clamp(13px, 1.1vw, 16px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+.ink-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+.ink-cta:hover {
+  background: #2a2a2a;
+}
+.ink-inkc {
+  z-index: 2;
+  pointer-events: none;
+}
+.ink-gadget {
+  position: absolute;
+  z-index: 3;
+  left: 62%;
+  top: 56%;
+  width: clamp(140px, 17vw, 270px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 25%));
+  pointer-events: none;
+}
+.ink-gadget svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ink-cue {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ── Showreel → live globe ────────────────────────────── */
+.ink-reel {
+  position: relative;
+  height: 200svh;
+}
+.ink-reel-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.ink-reel-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #010103;
+  color: #fff;
+  will-change: clip-path;
+}
+.ink-reel-card .dot-globe,
+.ink-reel-card .globe-fallback {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  max-width: none;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+.ink-reel-cap {
+  position: absolute;
+  z-index: 2;
+  left: var(--gutter);
+  bottom: clamp(16px, 4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(36rem, 90%);
+  pointer-events: none;
+}
+.ink-reel-cap > * {
+  pointer-events: auto;
+}
+.ink-reel-cap small {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+.ink-reel-cap h2 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.ink-reel-cap p {
+  margin: 0;
+  color: #e6e4dc;
+  text-shadow: 0 1px 8px #000;
+}
+.ink-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.ink-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.btn-solid {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--ink);
+}
+.btn:hover {
+  filter: brightness(1.12);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Manifesto ────────────────────────────────────────── */
+.ink-about {
+  position: relative;
+  z-index: 2;
+  margin-top: -14svh;
+  padding: calc(14svh + clamp(40px, 7vw, 110px)) var(--gutter) clamp(40px, 6vw, 90px);
+}
+.ink-about-edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 14svh;
+  display: block;
+}
+.ink-about-body {
+  position: relative;
+  background: var(--yellow);
+}
+.ink-kicker {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ink-manifesto {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(26px, 4.2vw, 68px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.ink-manifesto span {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+.ink-manifesto span i {
+  display: block;
+  font-style: normal;
+  will-change: transform;
+}
+.ink-manifesto span:first-child i {
+  padding-left: 38%;
+}
+
+/* ── Agents + services grid ───────────────────────────── */
+.ink-works {
+  position: relative;
+  padding: clamp(40px, 6vw, 80px) var(--gutter) clamp(60px, 8vw, 120px);
+  isolation: isolate;
+}
+.ink-works-c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+.ink-works > h2,
+.ink-works > p {
+  position: relative;
+  z-index: 1;
+}
+.ink-works > h2 {
+  margin: 0 0 8px;
+  font-size: clamp(30px, 4.6vw, 64px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.ink-works > p {
+  margin: 0 0 clamp(20px, 3vw, 40px);
+  max-width: 60ch;
+  font-weight: 550;
+}
+.ink-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-card {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+}
+.ink-card article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10% 9%;
+}
+.ink-card svg {
+  width: clamp(44px, 6vw, 84px);
+  height: clamp(44px, 6vw, 84px);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ink-card:hover svg {
+  transform: scale(1.08) rotate(-4deg);
+}
+.ink-card h3 {
+  margin: 0;
+  font-size: clamp(20px, 2.2vw, 32px);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.ink-card p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: clamp(14px, 1.05vw, 16px);
+  font-weight: 550;
+}
+.ink-kind {
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ── Footer ───────────────────────────────────────────── */
+.ink-foot {
+  position: relative;
+  background: var(--ink);
+  color: var(--yellow);
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(340px, 58svh, 620px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(20px, 4vw, 48px);
+  padding: clamp(20px, 3vw, 40px) var(--gutter);
+}
+.ink-foot-c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+.ink-sign {
+  position: relative;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+}
+.ink-sign button {
+  border: 0;
+  padding: 0.05em 0.1em;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.ink-sign b {
+  display: block;
+  font-weight: 800;
+  font-size: clamp(40px, 8vw, 150px);
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.ink-foot-row {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 24px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.ink-foot-row > :last-child {
+  justify-self: end;
+}
+
+@media (max-width: 900px) {
+  .ink-foot-row {
+    grid-template-columns: 1fr;
+  }
+  .ink-foot-row > :last-child {
+    justify-self: start;
+  }
+  .ink-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ink-pills {
+    display: none;
+  }
+  .ink-manifesto span:first-child i {
+    padding-left: 0;
+  }
+  .ink-grid {
+    grid-template-columns: 1fr;
+  }
+  .ink-card {
+    aspect-ratio: auto;
+    min-height: 220px;
+  }
+  .ink-sign b {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .ink-head {
+    top: 13%;
+  }
+  .ink-mark {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .ink-name {
+    font-size: 17vw;
+    line-height: 1.15;
+  }
+  .ink-script {
+    font-size: 17vw;
+    line-height: 1.2;
+  }
+  .ink-tag {
+    margin-top: 14px;
+  }
+  .ink-gadget {
+    left: 50%;
+    top: 74%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-card svg,
+  .ink-pill {
+    transition: none;
+  }
+}

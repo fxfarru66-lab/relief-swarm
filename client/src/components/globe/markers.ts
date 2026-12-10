@@ -68,3 +68,10 @@ export function supportsWebGL(): boolean {
     return false;
   }
 }
+
+/** The affected area of the seeded scenario. */
+export const AFFECTED_AREA: GlobeFocus = {
+  lat: 13.05,
+  lng: 80.24,
+  label: 'Chennai, India — flood-affected area',
+};
