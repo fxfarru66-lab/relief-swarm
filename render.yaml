@@ -1,0 +1,22 @@
+# One-click deploy on Render's free plan: https://render.com/deploy?repo=https://github.com/fxfarru66-lab/relief-swarm
+# Builds the same Dockerfile used for Cloud Run. Render supplies PORT; the server reads it.
+services:
+  - type: web
+    name: relief-swarm
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STORE
+        value: memory
+      - key: WEATHER_MODE
+        value: sim
+      # Optional: set in the Render dashboard, never in this file.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_MAPS_BROWSER_KEY
+        sync: false
