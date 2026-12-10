@@ -69,3 +69,15 @@ it('uses A* if Google has no safe alternative, fails or has no key', async () =>
   }
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it('reuses a recent Google answer for the same leg instead of calling Routes again', async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => Response.json({ routes: [safe] }));
+  const provider = createRoutesProvider('mock', fetcher);
+  const first = await provider.computeAlternatives(west, east);
+  expect(await provider.computeAlternatives(west, east)).toEqual(first);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await provider.computeAlternatives(east, west);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});

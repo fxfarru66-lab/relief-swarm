@@ -1,5 +1,6 @@
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z } from 'zod';
+import { redactDto } from '../security/redactor.js';
 import type { DisasterFeed } from '../services/disasters.js';
 import type { Simulation } from '../sim/engine.js';
 import { streamHandler } from './stream.js';
@@ -21,7 +22,7 @@ const bodyError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
 };
 
 const commandSchema = z.strictObject({});
-const emptyCommand: RequestHandler = (req, res, next) => {
+const emptyCommand: RequestHandler = (req, _res, next) => {
   if (
     req.body !== undefined ||
     Number(req.headers['content-length']) > 0 ||
@@ -43,7 +44,7 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   const router = Router();
   router.use(json({ limit: '100kb' }));
   router.get('/status', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json(sim.status);
+    res.set('Cache-Control', 'no-store').json(redactDto(sim.status));
   });
   router.get('/stream', streamHandler(sim, tickMs));
   router.get('/health', (_req, res) => {

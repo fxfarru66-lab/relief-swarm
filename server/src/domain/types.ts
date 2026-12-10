@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sanitizeText } from '../security/sanitize.js';
 
 const id = z.string().min(1);
 const quantity = z.int().positive();
@@ -55,7 +56,7 @@ export const requestInputSchema = z.strictObject({
       'Each supply item must appear once',
     ),
   peopleAffected: quantity,
-  note: z.string().trim().max(500).optional(),
+  note: z.string().trim().max(500).transform(sanitizeText).optional(),
 });
 export type RequestInput = z.infer<typeof requestInputSchema>;
 export const reliefRequestSchema = requestInputSchema.extend({ id, createdAt: z.iso.datetime() });

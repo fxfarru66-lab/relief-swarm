@@ -13,6 +13,12 @@ import { createDisasterFeed } from './services/disasters.js';
 import { createServices } from './services/index.js';
 import { createSimulation } from './sim/engine.js';
 
+const offlineDisasters = async () => ({
+  source: 'unavailable' as const,
+  updatedAt: new Date(0).toISOString(),
+  events: [],
+});
+
 const builtClient = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 
 const handleError: ErrorRequestHandler = (error: unknown, req, res, next) => {
@@ -76,7 +82,9 @@ export function createApp(
     }),
     cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
     apiRouter(createSimulation(42, createServices(config)), config.TICK_MS, {
-      disasters: extras.disasters ?? createDisasterFeed(),
+      // Tests never reach GDACS: they stay offline and deterministic without a .env.
+      disasters:
+        extras.disasters ?? (config.NODE_ENV === 'test' ? offlineDisasters : createDisasterFeed()),
       mapsBrowserKey: extras.mapsBrowserKey ?? config.GOOGLE_MAPS_BROWSER_KEY,
     }),
   );

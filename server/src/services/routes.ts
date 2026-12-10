@@ -12,6 +12,7 @@ import {
   roadClearanceKmPerLevel,
   samePosition,
 } from '../lib/geo.js';
+import { LruCache } from '../lib/lruCache.js';
 import { decodePolyline } from '../lib/polyline.js';
 
 type Alternative = Pick<Route, 'path' | 'distanceKm' | 'etaMin'>;
@@ -31,8 +32,12 @@ const waypoint = ({ lat, lng }: LatLng) => ({
 export function createRoutesProvider(key?: string, request = fetch): RoutesProvider {
   if (!key) return graphRoutes;
   let retryAfter = 0;
+  // Trucks re-plan the same depot-to-request legs every tick; reuse Google's answer.
+  const recent = new LruCache<Alternative[]>(256, 120_000);
   return {
     async computeAlternatives(origin, dest) {
+      const cached = recent.get([origin, dest]);
+      if (cached) return cached;
       if (Date.now() < retryAfter) return [];
       try {
         const res = await request('https://routes.googleapis.com/directions/v2:computeRoutes', {
@@ -57,7 +62,7 @@ export function createRoutesProvider(key?: string, request = fetch): RoutesProvi
           return [];
         }
         const payload = z.object({ routes: z.array(z.unknown()) }).parse(await res.json());
-        return payload.routes.flatMap((raw) => {
+        const found = payload.routes.flatMap((raw) => {
           const result = alternative.safeParse(raw);
           if (!result.success) return [];
           const { distanceMeters, duration, polyline } = result.data;
@@ -81,6 +86,8 @@ export function createRoutesProvider(key?: string, request = fetch): RoutesProvi
             return [];
           }
         });
+        if (found.length) recent.set([origin, dest], found);
+        return found;
       } catch {
         retryAfter = Date.now() + 30000;
         return [];

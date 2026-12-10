@@ -116,3 +116,10 @@ it('returns a root field error for malformed JSON and rejects unparsed command b
     requests: expect.any(Array),
   });
 });
+it('stores relief notes as plain text, with markup and control characters removed', async () => {
+  const res = await http(app())
+    .post('/api/requests')
+    .send({ ...input, note: '<script>alert(1)</script><b>Clinic</b>\u0007 roof' })
+    .expect(201);
+  expect(res.body.note).toBe('Clinic roof');
+});
