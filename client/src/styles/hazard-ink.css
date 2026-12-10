@@ -632,3 +632,73 @@ Kedhareswer Naidu). */
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Agent gadgets: see-through hardware that floats over each card ── */
+.ink-card.has-gadget article {
+  justify-content: flex-end;
+}
+.ink-card-gadget {
+  position: absolute;
+  z-index: 2;
+  top: -9%;
+  right: -5%;
+  width: 52%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 22px 26px rgb(0 0 0 / 28%));
+  transform: rotate(-6deg);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ink-gadget-float 6s ease-in-out infinite alternate;
+}
+.ink-card:nth-child(2n) .ink-card-gadget {
+  animation-delay: -3s;
+  transform: rotate(5deg);
+}
+.ink-card:hover .ink-card-gadget {
+  transform: translateY(-10px) rotate(-2deg) scale(1.06);
+}
+@keyframes ink-gadget-float {
+  to {
+    translate: 0 -12px;
+  }
+}
+/* Scroll-linked drift where the browser supports it; a plain float elsewhere. */
+@supports (animation-timeline: view()) {
+  .ink-card-gadget {
+    animation:
+      ink-gadget-float 6s ease-in-out infinite alternate,
+      ink-gadget-drift linear both;
+    animation-timeline: auto, view();
+    animation-range:
+      normal,
+      entry 0% exit 100%;
+  }
+  @keyframes ink-gadget-drift {
+    from {
+      rotate: -8deg;
+      scale: 0.92;
+    }
+    to {
+      rotate: 8deg;
+      scale: 1.04;
+    }
+  }
+}
+@media (max-width: 720px) {
+  .ink-card.has-gadget article {
+    padding-right: 42%;
+  }
+  .ink-card-gadget {
+    top: 50%;
+    right: 2%;
+    width: 38%;
+    margin-top: -19%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-card-gadget,
+  .ink-card:hover .ink-card-gadget {
+    animation: none;
+    transition: none;
+  }
+}

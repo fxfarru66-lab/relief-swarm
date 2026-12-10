@@ -43,6 +43,7 @@ async function selectShipment(
   return candidates[0];
 }
 
+/** Assign idle trucks and available stock to priority requests with safe pickup and delivery routes. */
 export async function ruleCoordinator(
   state: SimulationState,
   plan: PlanRoute = createRoutePlanner(state.roadGraph, state.hazards, state.ts),

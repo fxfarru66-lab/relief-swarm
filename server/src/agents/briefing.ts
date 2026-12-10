@@ -40,6 +40,7 @@ const responseSchema: Schema = {
 
 const SYSTEM = `You brief a disaster-relief commander. Use only the JSON facts given. Be concrete and calm. No markdown, no speculation beyond the facts.`;
 
+/** Summarize hazards, unmet requests, fleet activity and orders for the command briefing. */
 export function briefingFacts(state: SimulationState): BriefingFacts {
   const waiting = outstandingRequests(state);
   return {

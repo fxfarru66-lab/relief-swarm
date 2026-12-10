@@ -9,6 +9,7 @@ import type { PlanRoute } from './routePlanner.js';
 import { supplyScout } from './supplyScout.js';
 
 // Route handles and proposed changes belong to this decision only.
+/** Create the tools that look up supplies, plan routes and validate dispatches for one decision. */
 export function decisionTools(initial: SimulationState, plan: PlanRoute) {
   let state = { ...initial, events: [] as SimulationState['events'] };
   const routes = new Map<string, { supplierId: string; requestId: string; route: Route }>();

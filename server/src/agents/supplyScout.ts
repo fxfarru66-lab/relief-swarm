@@ -9,6 +9,7 @@ export interface SupplyOffer {
   complete: boolean;
 }
 
+/** Find suppliers with requested items in stock and rank their offers by distance. */
 export function supplyScout(request: ReliefRequest, suppliers: readonly Supplier[], ts: string) {
   const offers: SupplyOffer[] = [];
   for (const supplier of suppliers) {

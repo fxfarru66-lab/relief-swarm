@@ -1,6 +1,7 @@
 import type { ReliefRequest } from '../domain/types.js';
 import { agentEvent } from './event.js';
 
+/** Rank requests by people affected, medical supplies needed and time spent waiting. */
 export function needsAssessor(requests: readonly ReliefRequest[], ts: string) {
   const now = Date.parse(ts);
   const ranked = requests

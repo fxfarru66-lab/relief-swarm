@@ -56,6 +56,7 @@ export class FirestoreStore implements EventStore {
   }
 }
 
+/** Choose Firestore or in-memory storage for simulation events and orders. */
 export function createStore(config: Config): EventStore {
   return config.STORE === 'firestore' && config.GCP_PROJECT_ID
     ? new FirestoreStore(

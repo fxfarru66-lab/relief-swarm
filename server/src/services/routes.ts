@@ -29,6 +29,7 @@ const waypoint = ({ lat, lng }: LatLng) => ({
   location: { latLng: { latitude: lat, longitude: lng } },
 });
 
+/** Create a provider for Google driving routes when an API key is available. */
 export function createRoutesProvider(key?: string, request = fetch): RoutesProvider {
   if (!key) return graphRoutes;
   let retryAfter = 0;
@@ -97,6 +98,7 @@ export function createRoutesProvider(key?: string, request = fetch): RoutesProvi
 }
 
 // Scope the cache to one hazard snapshot. Candidate IDs belong to the caller, not the cache.
+/** Choose the fastest safe provider route, falling back to the local road graph. */
 export function serviceRoutePlanner(state: SimulationState, provider: RoutesProvider): PlanRoute {
   const { hazards, ts } = state;
   const graph = createRoutePlanner(state.roadGraph, hazards, ts);

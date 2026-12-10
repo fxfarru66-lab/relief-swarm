@@ -23,6 +23,8 @@ export interface Tile {
   label: string;
   tile: string;
   icon: IconName;
+  /** A see-through gadget photo for the agent, with its text alternative. */
+  gadget?: { src: string; alt: string };
 }
 
 export const TILES: Tile[] = [
@@ -33,6 +35,10 @@ export const TILES: Tile[] = [
     label: 'Rain',
     tile: '#4aa3ff',
     icon: 'rain',
+    gadget: {
+      src: '/agents/weather.webp',
+      alt: 'A see-through handheld weather station with a wind gauge',
+    },
   },
   {
     kind: 'Agent',
@@ -41,6 +47,7 @@ export const TILES: Tile[] = [
     label: 'Fleet',
     tile: '#9ff27a',
     icon: 'truck',
+    gadget: { src: '/agents/fleet.webp', alt: 'A see-through walkie-talkie GPS tracker' },
   },
   {
     kind: 'Agent',
@@ -49,6 +56,10 @@ export const TILES: Tile[] = [
     label: 'Stock',
     tile: '#ff6a1a',
     icon: 'box',
+    gadget: {
+      src: '/agents/supply.webp',
+      alt: 'A see-through first-aid crate packed with supplies',
+    },
   },
   {
     kind: 'Agent',
@@ -57,6 +68,7 @@ export const TILES: Tile[] = [
     label: 'Route',
     tile: '#c9a7ff',
     icon: 'route',
+    gadget: { src: '/agents/route.webp', alt: 'A see-through GPS unit showing a route map' },
   },
   {
     kind: 'Agent',
@@ -65,6 +77,10 @@ export const TILES: Tile[] = [
     label: 'Needs',
     tile: '#ff8fd0',
     icon: 'sos',
+    gadget: {
+      src: '/agents/needs.webp',
+      alt: 'A rugged see-through field tablet with a checklist',
+    },
   },
   {
     kind: 'Agent',
@@ -73,6 +89,10 @@ export const TILES: Tile[] = [
     label: 'Orders',
     tile: '#3fe0c5',
     icon: 'spark',
+    gadget: {
+      src: '/agents/coordinator.webp',
+      alt: 'A see-through radio transceiver with glowing circuits',
+    },
   },
   {
     kind: 'Google Cloud',

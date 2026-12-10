@@ -3,6 +3,7 @@ import { pathIntersectsAnyHazard, roadClearanceKmPerLevel, samePosition } from '
 import { agentEvent } from './event.js';
 
 // A Google road polyline can pass the same junction twice.
+/** Find the vehicle’s current waypoint, preferring its recorded index at repeated junctions. */
 export function vehicleRouteIndex(vehicle: Vehicle, route: Route) {
   const index = vehicle.routeIndex;
   if (index !== undefined && route.path[index] && samePosition(route.path[index], vehicle.position))
@@ -11,6 +12,7 @@ export function vehicleRouteIndex(vehicle: Vehicle, route: Route) {
 }
 
 // The simulator advances one road segment per tick. The caller handles pickup and delivery on arrival.
+/** Advance a vehicle one safe segment or mark it blocked, and report its progress. */
 export function fleetTracker(
   vehicle: Vehicle,
   route: Route,

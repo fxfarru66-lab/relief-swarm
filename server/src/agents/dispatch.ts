@@ -12,6 +12,7 @@ import type { SupplyOffer } from './supplyScout.js';
 // Kilograms per dispatch unit (litre, food pack, medical kit, blanket or fuel can).
 const unitKg: Record<SupplyItem, number> = { water: 1, food: 2, medical: 3, blankets: 2, fuel: 5 };
 
+/** Return the item quantities still needed after subtracting an allocation. */
 export function subtractItems(items: ItemQuantity[], allocated: ItemQuantity[]) {
   return items
     .map(({ item, qty }) => ({
@@ -21,6 +22,7 @@ export function subtractItems(items: ItemQuantity[], allocated: ItemQuantity[]) 
     .filter((line) => line.qty > 0);
 }
 
+/** Select the offered items that fit within the remaining weight allowance. */
 export function fitLoad(offer: SupplyOffer, availableKg: number) {
   let weightKg = 0;
   const items: ItemQuantity[] = [];
@@ -34,6 +36,7 @@ export function fitLoad(offer: SupplyOffer, availableKg: number) {
   return { items, weightKg };
 }
 
+/** Return requests with quantities still uncovered by existing orders. */
 export function outstandingRequests(state: SimulationState) {
   const outstanding = new Map(state.requests.map((request) => [request.id, request.items]));
   for (const order of state.orders) {
@@ -53,6 +56,7 @@ export interface Shipment {
   delivery: Route;
 }
 
+/** Reserve stock, record the order and assign the truck to its first route. */
 export function applyShipment(
   state: SimulationState,
   requestId: string,

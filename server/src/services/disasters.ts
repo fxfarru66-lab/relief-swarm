@@ -95,6 +95,7 @@ export function rankDisasters(events: Disaster[]) {
   );
 }
 
+/** Create a cached GDACS feed that keeps the last successful report available during outages. */
 export function createDisasterFeed(request: typeof fetch = fetch, now = () => Date.now()) {
   let cache: { feed: DisasterFeed; expires: number } | undefined;
   let pending: Promise<DisasterFeed> | undefined;

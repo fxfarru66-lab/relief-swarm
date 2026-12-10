@@ -39,6 +39,7 @@ export const coordinatorTools = [
   ]),
 ];
 
+/** Remove control characters, trim whitespace and limit the length of the text. */
 export function plainText(value: string, limit = 280) {
   return value
     .replace(/\p{Cc}/gu, '')

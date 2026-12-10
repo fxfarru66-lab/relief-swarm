@@ -18,6 +18,7 @@ const conditions = z.object({
   }),
 });
 
+/** Create a rainfall provider that uses simulated readings where live data is unavailable. */
 export function createWeatherProvider(key?: string, request = fetch): WeatherProvider {
   if (!key) return simulatedWeather;
   let mode: WeatherProvider['mode'] = 'live';

@@ -13,6 +13,7 @@ export interface WeatherReading {
 const thresholds = [10, 20, 35, 50, 75];
 const alertFloor = { none: 0, watch: 1, warning: 3, severe: 5 };
 
+/** Convert rainfall readings and weather alerts into flood zones and report their severity. */
 export function weatherSentinel(readings: readonly WeatherReading[], ts: string) {
   const hazards: HazardZone[] = [];
   for (const { zoneId, name, polygon, rainfallMmHr, alert } of readings) {

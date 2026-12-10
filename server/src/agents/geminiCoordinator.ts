@@ -10,6 +10,7 @@ import { coordinatorTools, plainText, systemPrompt } from './prompts.js';
 import type { PlanRoute } from './routePlanner.js';
 import { ruleCoordinator } from './ruleCoordinator.js';
 
+/** Coordinate dispatches with Gemini and fall back to rules if it cannot finish. */
 export async function geminiCoordinator(
   initial: SimulationState,
   plan: PlanRoute,

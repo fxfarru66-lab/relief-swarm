@@ -62,6 +62,7 @@ function shortestPath(
 }
 
 // Compile road closures once per weather update for all dispatch and rerouting decisions.
+/** Build a planner that finds safe paths through the road graph for the current hazards. */
 export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZone[], ts: string) {
   const { nodes, edges } = graph;
   const indexByPosition = new Map(nodes.map((point, i) => [coordinateKey(point), i]));
@@ -131,6 +132,7 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
     routeDecision(findRoute(from, to, id), hazards, ts, id);
 }
 
+/** Pair the chosen route with a feed event explaining the result. */
 export function routeDecision(
   route: Route | null,
   hazards: readonly HazardZone[],

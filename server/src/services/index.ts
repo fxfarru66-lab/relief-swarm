@@ -4,6 +4,7 @@ import { createRoutesProvider, graphRoutes } from './routes.js';
 import { createStore, MemoryStore } from './store.js';
 import { createWeatherProvider } from './weather.js';
 
+/** Set up the configured Gemini, weather, routing and storage services for the simulation. */
 export function createServices(config: Config) {
   const gemini = createGeminiClient(config);
   const weather = createWeatherProvider(

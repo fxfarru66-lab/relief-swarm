@@ -17,6 +17,7 @@ export const offlineGemini: GeminiClient = {
   },
 };
 
+/** Create a client that requests dispatch tool calls from the configured Gemini model. */
 export function createGeminiClient(config: Config): GeminiClient {
   const project = config.GOOGLE_CLOUD_PROJECT || config.GCP_PROJECT_ID;
   const options = config.GOOGLE_GENAI_USE_VERTEXAI
@@ -60,6 +61,7 @@ export const offlineJsonModel: GeminiJsonModel = {
   },
 };
 
+/** Create a Gemini model client that requests JSON matching a supplied schema. */
 export function createGeminiJsonModel(config: Config): GeminiJsonModel {
   const project = config.GOOGLE_CLOUD_PROJECT || config.GCP_PROJECT_ID;
   const options = config.GOOGLE_GENAI_USE_VERTEXAI

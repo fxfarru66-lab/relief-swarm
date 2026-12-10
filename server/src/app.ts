@@ -53,6 +53,10 @@ const MAP_SOURCES = {
   ],
 };
 
+/** Browser features ReliefSwarm never uses, denied for every origin. */
+export const PERMISSIONS_POLICY =
+  'camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=(), geolocation=()';
+
 export function createApp(
   config = readConfig(),
   clientDist = builtClient,
@@ -71,6 +75,11 @@ export function createApp(
         },
       },
     }),
+    // Deny powerful browser features the app never uses.
+    (_req, res, next) => {
+      res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+      next();
+    },
     compression(),
   );
   app.use(
