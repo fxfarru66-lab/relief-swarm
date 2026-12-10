@@ -17,7 +17,7 @@ describe('health API', () => {
       .expect('X-Content-Type-Options', 'nosniff')
       .expect('RateLimit', /r=\d+/)
       .expect('Cache-Control', 'no-store')
-      .expect(200, { status: 'ok' });
+      .expect(200, { status: 'ok', service: 'relief-swarm', geminiConfigured: false });
   });
 
   it('allows the configured browser origin on preflight', async () => {
@@ -67,7 +67,9 @@ describe('production client', () => {
     await request(prod).get('/').expect(200, html);
     await request(prod).get('/app.js').expect(200, 'export {}');
     await request(prod).get('/orders/current').set('Accept', 'text/html').expect(200, html);
-    await request(prod).get('/api/health').expect(200, { status: 'ok' });
+    await request(prod)
+      .get('/api/health')
+      .expect(200, { status: 'ok', service: 'relief-swarm', geminiConfigured: false });
     await request(prod)
       .get('/api/missing')
       .set('Accept', 'text/html')

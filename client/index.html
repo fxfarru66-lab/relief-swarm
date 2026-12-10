@@ -3,11 +3,103 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101b20" />
+    <meta name="theme-color" content="#f5d400" />
+    <meta name="color-scheme" content="light" />
     <title>ReliefSwarm — Autonomous Emergency Response &amp; Supply Chain Logistics Swarm</title>
+    <meta
+      name="description"
+      content="ReliefSwarm: six AI agents, coordinated by Google Gemini, monitor weather and vehicle locations, find supplies in regional warehouses, plan safe routes around flood zones and autonomously dispatch relief orders during disasters."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ReliefSwarm — Autonomous Emergency Response Swarm" />
+    <meta
+      property="og:description"
+      content="AI agents and Google Gemini that route disaster relief around floods, live."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ReliefSwarm",
+        "applicationCategory": "Emergency response and supply chain logistics",
+        "operatingSystem": "Web",
+        "description": "A collaborative network of specialised AI agents that monitors weather conditions and vehicle locations, identifies available supplies from regional suppliers, determines safe delivery routes around affected areas, and autonomously coordinates relief orders and deliveries. Google Gemini coordinates the agents.",
+        "codeRepository": "https://github.com/fxfarru66-lab/relief-swarm",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main
+        style="
+          max-width: 70ch;
+          margin: 0 auto;
+          padding: 24px;
+          font:
+            18px/1.5 system-ui,
+            sans-serif;
+          color: #111;
+          background: #f5d400;
+        "
+      >
+        <h1>ReliefSwarm — Autonomous Emergency Response &amp; Supply Chain Logistics Swarm</h1>
+        <p>The live command centre needs JavaScript. Here is what it does.</p>
+        <h2>Six AI agents, coordinated by Google Gemini</h2>
+        <ul>
+          <li>
+            <strong>Weather Sentinel</strong> monitors weather conditions and turns heavy rain into
+            hazard-zone alerts.
+          </li>
+          <li>
+            <strong>Fleet Tracker</strong> monitors vehicle locations, loads and which trucks are
+            stuck.
+          </li>
+          <li>
+            <strong>Supply Scout</strong> identifies available supplies in the nearest safe regional
+            warehouse.
+          </li>
+          <li>
+            <strong>Route Planner</strong> determines safe delivery routes that avoid every flooded
+            or blocked road.
+          </li>
+          <li>
+            <strong>Needs Assessor</strong> ranks relief requests by people affected, medical need
+            and waiting time.
+          </li>
+          <li>
+            <strong>Coordinator</strong> (Gemini function calling, with a rule-based fallback)
+            autonomously dispatches relief orders and explains each decision.
+          </li>
+        </ul>
+        <h2>Also on the page</h2>
+        <ul>
+          <li>Live global disasters from UN/EU GDACS on a 3D globe.</li>
+          <li>
+            A 3D city map of the Chennai cyclone scenario, with a dispatch board and Google Maps
+            directions for every truck.
+          </li>
+          <li>A Gemini commander's briefing (structured JSON output, validated and cached).</li>
+          <li>
+            "Report a need": a validated, sanitised form that adds a relief request the agents act
+            on.
+          </li>
+        </ul>
+        <p>
+          API: <a href="/api/health">/api/health</a> · <a href="/api/status">/api/status</a> ·
+          <a href="/api/state">/api/state</a> · <a href="/api/disasters">/api/disasters</a> ·
+          <a href="/api/briefing">/api/briefing</a>
+        </p>
+        <p>
+          Source code and engineering matrix:
+          <a href="https://github.com/fxfarru66-lab/relief-swarm"
+            >github.com/fxfarru66-lab/relief-swarm</a
+          >. Emergency in India: call 112.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

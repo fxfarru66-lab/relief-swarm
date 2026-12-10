@@ -39,7 +39,9 @@ describe('API integration: the full multi-agent relief workflow', () => {
   });
 
   it('answers health checks with security headers and no framework fingerprint', async () => {
-    const res = await http(app()).get('/api/health').expect(200, { status: 'ok' });
+    const res = await http(app())
+      .get('/api/health')
+      .expect(200, { status: 'ok', service: 'relief-swarm', geminiConfigured: false });
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
     expect(res.headers['content-security-policy']).toContain("object-src 'none'");

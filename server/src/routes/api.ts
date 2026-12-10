@@ -52,7 +52,11 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   });
   router.get('/stream', streamHandler(sim, tickMs));
   router.get('/health', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ status: 'ok' });
+    res.set('Cache-Control', 'no-store').json({
+      status: 'ok',
+      service: 'relief-swarm',
+      geminiConfigured: sim.status.gemini !== 'off',
+    });
   });
   router.get('/disasters', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=300').json(await extras.disasters());
