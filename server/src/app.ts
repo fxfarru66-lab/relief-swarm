@@ -36,9 +36,13 @@ const MAP_SOURCES = {
     'https://maps.googleapis.com',
     'https://maps.gstatic.com',
     'https://*.googleapis.com',
-    'https://tile.openstreetmap.org',
+    'https://tiles.openfreemap.org',
   ],
-  connect: ['https://maps.googleapis.com', 'https://*.googleapis.com'],
+  connect: [
+    'https://maps.googleapis.com',
+    'https://*.googleapis.com',
+    'https://tiles.openfreemap.org',
+  ],
 };
 
 export function createApp(

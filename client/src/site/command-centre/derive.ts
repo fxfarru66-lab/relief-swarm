@@ -98,7 +98,7 @@ export function sitrep(state: SimulationState): string[] {
   )[0];
   return [
     worst
-      ? `${worst.name}: flood severity ${worst.severity}/5 — ${worst.cause.replace(/ \(alert: none\)/i, '').toLowerCase()}.`
+      ? `${worst.name}: ${worst.id.startsWith('incident-') ? 'severity' : 'flood severity'} ${worst.severity}/5 — ${worst.cause.replace(/ \(alert: none\)/i, '').toLowerCase()}.`
       : 'No flood zones reported yet.',
     blocked
       ? `${blocked} of ${k.trucks} relief trucks are blocked by water.`

@@ -98,13 +98,15 @@ export function rankDisasters(events: Disaster[]) {
 export function createDisasterFeed(request: typeof fetch = fetch, now = () => Date.now()) {
   let cache: { feed: DisasterFeed; expires: number } | undefined;
   let pending: Promise<DisasterFeed> | undefined;
+  // The last good feed outlives a GDACS outage; its `updatedAt` shows how old it is.
+  let lastGood: DisasterFeed | undefined;
 
   async function load(): Promise<DisasterFeed> {
     const types = Object.keys(DISASTER_TYPES) as DisasterType[];
     const results = await Promise.allSettled(
       types.map(async (type) => {
         const res = await request(`${BASE}?eventtype=${type}`, {
-          signal: AbortSignal.timeout(6000),
+          signal: AbortSignal.timeout(10_000),
           headers: { accept: 'application/json' },
         });
         if (!res.ok) throw new Error(`GDACS ${res.status}`);
@@ -124,9 +126,11 @@ export function createDisasterFeed(request: typeof fetch = fetch, now = () => Da
   return async function current(): Promise<DisasterFeed> {
     if (cache && cache.expires > now()) return cache.feed;
     pending ??= load().finally(() => (pending = undefined));
-    const feed = await pending;
+    const fresh = await pending;
+    if (fresh.source === 'gdacs') lastGood = fresh;
+    const feed = fresh.source === 'gdacs' ? fresh : (lastGood ?? fresh);
     // A failed fetch is retried after a minute rather than fifteen.
-    cache = { feed, expires: now() + (feed.source === 'gdacs' ? TTL_MS : 60_000) };
+    cache = { feed, expires: now() + (fresh.source === 'gdacs' ? TTL_MS : 60_000) };
     return feed;
   };
 }

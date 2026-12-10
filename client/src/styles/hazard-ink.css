@@ -4,7 +4,7 @@ Kedhareswer Naidu). */
 .ink-root {
   position: relative;
   width: 100%;
-  background: var(--yellow);
+  background: var(--brand);
   color: var(--ink);
   overflow-x: clip;
 }
@@ -135,7 +135,7 @@ Kedhareswer Naidu). */
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--ink);
-  color: var(--yellow);
+  color: var(--brand);
   font-weight: 800;
   text-decoration: none;
   letter-spacing: 0.02em;
@@ -180,7 +180,10 @@ Kedhareswer Naidu). */
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #010103;
+  /* Deep space with a faint red bloom behind the planet, so it belongs to the page. */
+  background:
+    radial-gradient(55% 60% at 62% 45%, rgb(240 90 70 / 22%), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, #1d0807, #060303 70%);
   color: #fff;
   will-change: clip-path;
 }
@@ -213,7 +216,7 @@ Kedhareswer Naidu). */
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--yellow);
+  color: var(--brand);
 }
 .ink-reel-cap h2 {
   margin: 0;
@@ -245,7 +248,7 @@ Kedhareswer Naidu). */
 }
 .ink-about-body {
   position: relative;
-  background: var(--yellow);
+  background: var(--brand);
 }
 .ink-kicker {
   margin: 0 0 16px;
@@ -362,7 +365,7 @@ Kedhareswer Naidu). */
 .ink-foot {
   position: relative;
   background: var(--ink);
-  color: var(--yellow);
+  color: var(--brand);
   isolation: isolate;
   overflow: hidden;
   min-height: clamp(340px, 58svh, 620px);
@@ -500,7 +503,7 @@ Kedhareswer Naidu). */
   gap: 8px;
 }
 .ink-reel-cap a {
-  color: var(--yellow);
+  color: var(--brand);
 }
 .ink-reel-card {
   border-radius: clamp(20px, 3vw, 44px);
@@ -598,4 +601,34 @@ Kedhareswer Naidu). */
   .beacon-liquid i {
     animation: none;
   }
+}
+
+/* Live numbers under the hero call to action. */
+.ink-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-live li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 20%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.ink-live b {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }

@@ -64,6 +64,9 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   router.post('/sim/escalate', emptyCommand, async (_req, res) => {
     res.json(await sim.escalateStorm());
   });
+  router.post('/sim/incident', emptyCommand, async (_req, res) => {
+    res.json(await sim.reportIncident());
+  });
   router.post('/requests', async (req, res) => {
     res.status(201).json(await sim.addRequest(req.body));
   });

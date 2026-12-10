@@ -70,6 +70,21 @@ it('caches the feed and degrades to an empty, labelled feed when GDACS is down',
   expect(await down()).toMatchObject({ source: 'unavailable', events: [] });
 });
 
+it('keeps serving the last good feed while GDACS is down', async () => {
+  let clock = 0;
+  let up = true;
+  const request = vi.fn(async () =>
+    up
+      ? Response.json({ features: [point('TC', 2, 'Red', 80, 13)] })
+      : new Response('', { status: 503 }),
+  );
+  const feed = createDisasterFeed(request as unknown as typeof fetch, () => clock);
+  const first = await feed();
+  up = false;
+  clock += 16 * 60_000; // past the 15-minute cache
+  expect(await feed()).toEqual(first);
+});
+
 it('serves disasters and the public map config without other secrets', async () => {
   const app = createApp(readConfig({ NODE_ENV: 'test', GEMINI_API_KEY: 'secret' }), undefined, {
     disasters: async () => ({ source: 'gdacs', updatedAt: 'now', events: [] }),

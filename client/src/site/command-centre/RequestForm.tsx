@@ -180,7 +180,7 @@ export function RequestForm({ onCreated }: { onCreated: () => void }) {
         </div>
 
         <div className="cc-form-actions">
-          <button type="submit" className="btn-siri" disabled={busy}>
+          <button type="submit" className="btn-glass btn-glass--dark" disabled={busy}>
             {busy ? 'Sending…' : 'Send relief request'}
           </button>
           <p role="status">{done && <span className="cc-ok">{done}</span>}</p>

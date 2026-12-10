@@ -98,7 +98,7 @@ it.each([
 });
 it('rejects unexpected simulation command fields before changing state', async () => {
   const api = http(app());
-  for (const path of ['tick', 'escalate'])
+  for (const path of ['tick', 'escalate', 'incident'])
     await api
       .post('/api/sim/' + path)
       .send({ seed: 7 })

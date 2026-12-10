@@ -100,6 +100,7 @@ export function useSwarm() {
     connection,
     error,
     escalate: () => run(api.escalate),
+    incident: () => run(api.incident),
     refresh: () => run(() => api.state()),
   };
 }

@@ -44,6 +44,7 @@ export const api = {
   state: (signal?: AbortSignal) => expectState(call('/api/state', { signal })),
   status: (signal?: AbortSignal) => call<ServiceStatus>('/api/status', { signal }),
   escalate: () => expectState(call('/api/sim/escalate', post())),
+  incident: () => expectState(call('/api/sim/incident', post())),
   addRequest: (input: RequestInput) => call<ReliefRequest>('/api/requests', post(input)),
   disasters: (signal?: AbortSignal) => call<DisasterFeed>('/api/disasters', { signal }),
   config: (signal?: AbortSignal) => call<{ mapsKey: string | null }>('/api/config', { signal }),

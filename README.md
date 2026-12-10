@@ -12,8 +12,9 @@ ReliefSwarm is for any disaster that cuts roads: cyclones, floods, earthquakes, 
 
 1. **Real disasters, right now.** A photographic 3D Earth shows live events from [GDACS](https://www.gdacs.org) (the UN/EU Global Disaster Alert and Coordination System). The server fetches all six event types, caches them for 15 minutes, validates them with zod and ranks them by alert level. Scrolling flies the globe to the most severe event; chips fly to the others.
 2. **A command centre that runs itself.** A seeded Chennai cyclone-and-flood scenario (modelled on Cyclone Michaung, December 2023) runs continuously. Six agents watch the weather, track trucks, find stock, plan routes around hazards and dispatch relief. No one presses a button.
-3. **A real map.** Hazard zones, safe routes, trucks, warehouses and requests are drawn on a tilted (2.5D) street map: Google Maps vector when a browser key is configured, OpenStreetMap otherwise.
-4. **People can ask for help.** The accessible request form validates in the browser and on the server, and the swarm picks the request up on its next tick. Real Indian emergency numbers (112, 1070, 1077) are one tap away.
+3. **A real 3D map.** Hazard zones rise out of the streets as red columns (taller = more severe) among 3D buildings, with safe routes, trucks, warehouses and requests on top: Google's tilted vector map when a browser key is configured, MapLibre on OpenFreeMap's open vector tiles otherwise.
+4. **Disasters on demand.** "Generate a disaster" reports a building collapse, fire, landslide or chemical spill on the busiest live route. The agents treat it as a hazard, reroute every truck around it and clear it after an hour of simulated time. "Simulate a stronger storm" raises the rainfall instead.
+5. **People can ask for help.** The accessible request form validates in the browser and on the server, and the swarm picks the request up on its next tick. Real Indian emergency numbers (112, 1070, 1077) are one tap away.
 
 | Problem statement asks for                            | ReliefSwarm agent                                                                                        |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -40,7 +41,7 @@ Gemini can call the agents to identify stock, plan routes and propose dispatches
 | Firestore                       | Optional persistent store (`STORE=firestore`).                                                    |
 | Cloud Run + Cloud Logging       | Deployment target; the server logs structured JSON to stdout.                                     |
 
-Every integration is optional: with no keys the demo runs entirely on simulation and OpenStreetMap. `/api/status` reports which mode each service is in.
+Every integration is optional: with no keys the demo runs entirely on simulation and OpenFreeMap. `/api/status` reports which mode each service is in.
 
 ### Getting keys
 
@@ -74,7 +75,7 @@ npm test
 npm run build
 ```
 
-Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests (98) cover the agents, dispatch rules, Gemini fallback, the GDACS parser and cache, HTTP safeguards (CSP, rate limits, body limits), configuration and SPA routing. Client tests (21) mock fetch and the event stream and use Testing Library and axe to check the whole page: the live globe chips, the situation report, the map's text alternative, the request form's validation and the offline state. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
+Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests (101) cover the agents, dispatch rules, Gemini fallback, the GDACS parser and cache, HTTP safeguards (CSP, rate limits, body limits), configuration and SPA routing. Client tests (22) mock fetch and the event stream and use Testing Library and axe to check the whole page: the live globe chips, the situation report, the map's text alternative, the request form's validation and the offline state. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
 
 ## Deploy to Cloud Run
 
@@ -88,4 +89,4 @@ The Docker build compiles both workspaces. The runtime image runs as the `node` 
 
 ## Credits
 
-Earth textures: NASA Blue Marble and Black Marble (public domain), as packaged by the MIT-licensed [three-globe](https://github.com/vasturiano/three-globe). Disaster data: [GDACS](https://www.gdacs.org). Street tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Earth textures: NASA Blue Marble and Black Marble (public domain), as packaged by the MIT-licensed [three-globe](https://github.com/vasturiano/three-globe). Disaster data: [GDACS](https://www.gdacs.org). 3D map tiles: [OpenFreeMap](https://openfreemap.org), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendered with [MapLibre GL JS](https://maplibre.org).

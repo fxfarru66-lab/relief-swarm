@@ -42,7 +42,7 @@ void main() {
   gl_FragColor = vec4(lights * vec3(1.0, 0.85, 0.6) * 1.6, dark);
 }`;
 
-/** Fresnel rim: the thin blue atmosphere seen at the planet's edge. */
+/** Fresnel rim: a warm glow at the planet's edge, tuned to the page's red. */
 const ATMOS_VERT = `
 varying vec3 vNormalV;
 void main() {
@@ -53,7 +53,7 @@ const ATMOS_FRAG = `
 varying vec3 vNormalV;
 void main() {
   float rim = pow(0.72 - dot(vNormalV, vec3(0.0, 0.0, 1.0)), 3.0);
-  gl_FragColor = vec4(0.35, 0.62, 1.0, 1.0) * rim;
+  gl_FragColor = vec4(1.0, 0.58, 0.48, 1.0) * rim;
 }`;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -62,11 +62,13 @@ interface Props {
   markers: readonly GlobeMarker[];
   /** When set, the camera flies there and moves closer; null returns to a slow spin. */
   focus: GlobeFocus | null;
+  /** Where the camera starts looking (the worst live disaster), before any flight. */
+  home?: { lat: number; lng: number } | null;
   className?: string;
 }
 
 /** Photographic Earth (NASA Blue Marble) with live disaster markers. Mount only where WebGL works. */
-export default function EarthGlobe({ markers, focus, className = '' }: Props) {
+export default function EarthGlobe({ markers, focus, home = null, className = '' }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<{
@@ -74,7 +76,11 @@ export default function EarthGlobe({ markers, focus, className = '' }: Props) {
     controls: OrbitControls;
     markers: THREE.Group;
     fly: (to: GlobeFocus | null) => void;
+    face: (at: { lat: number; lng: number }) => void;
   } | null>(null);
+  const homeRef = useRef(home);
+  homeRef.current = home;
+  const flown = useRef(false);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -95,9 +101,12 @@ export default function EarthGlobe({ markers, focus, className = '' }: Props) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
-    camera.position.set(...toVector(20, 40, FAR));
+    const start = homeRef.current ?? { lat: 20, lng: 40 };
+    camera.position.set(...toVector(start.lat, start.lng, FAR));
 
-    const loader = new THREE.TextureLoader();
+    // Show the planet only once every texture is in, so it never pops in grey.
+    const manager = new THREE.LoadingManager(() => box.classList.add('is-ready'));
+    const loader = new THREE.TextureLoader(manager);
     const load = (url: string, srgb = false) => {
       const t = loader.load(url);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -178,7 +187,12 @@ export default function EarthGlobe({ markers, focus, className = '' }: Props) {
       }
       flight = { from: camera.position.clone(), to: target, t0: performance.now() };
     };
-    sceneRef.current = { camera, controls, markers: markerGroup, fly };
+    // Before the first flight, turn to face the newest worst event as soon as it is known.
+    const face = (at: { lat: number; lng: number }) => {
+      if (flown.current || flight) return;
+      camera.position.copy(new THREE.Vector3(...toVector(at.lat, at.lng, FAR)));
+    };
+    sceneRef.current = { camera, controls, markers: markerGroup, fly, face };
 
     const resize = () => {
       const { width, height } = box.getBoundingClientRect();
@@ -292,7 +306,12 @@ export default function EarthGlobe({ markers, focus, className = '' }: Props) {
   }, [markers]);
 
   useEffect(() => {
-    sceneRef.current?.fly(focus);
+    if (home) sceneRef.current?.face(home);
+  }, [home]);
+
+  useEffect(() => {
+    if (focus) flown.current = true;
+    if (focus || flown.current) sceneRef.current?.fly(focus);
   }, [focus]);
 
   const label = focus

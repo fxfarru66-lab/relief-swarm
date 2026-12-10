@@ -128,3 +128,21 @@ it('loads reserved stock at pickup and then follows a separate route to the requ
   });
   expect(journey.routes[0].path.at(-1)).toEqual(request.location);
 });
+
+it('reports a non-weather incident on a live route, reroutes around it, then clears it', async () => {
+  const sim = createSimulation(42);
+  const before = await sim.tick();
+  const busy = before.routes[0];
+  const after = await sim.reportIncident();
+  const incident = after.hazards.find((h) => h.id === 'incident-1')!;
+  expect(incident).toMatchObject({ name: expect.stringContaining('Building collapse near') });
+  expect(pathIntersectsAnyHazard(busy.path, [incident])).toEqual(['incident-1']);
+  for (const route of after.routes)
+    expect(pathIntersectsAnyHazard(route.path, [incident])).toEqual([]);
+  expect(after.events.at(-1)?.message ?? '').toBeTruthy();
+  expect(after.events.some((e) => e.message.includes('Building collapse near'))).toBe(true);
+
+  let later = after;
+  for (let i = 0; i < 20; i++) later = await sim.tick();
+  expect(later.hazards.some((h) => h.id === 'incident-1')).toBe(false);
+});

@@ -39,11 +39,19 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
             </span>
             <button
               type="button"
-              className="btn-siri"
+              className="btn-glass btn-glass--dark"
               onClick={() => void swarm.escalate()}
               disabled={!state}
             >
               Simulate a stronger storm
+            </button>
+            <button
+              type="button"
+              className="btn-glass"
+              onClick={() => void swarm.incident()}
+              disabled={!state}
+            >
+              Generate a disaster
             </button>
           </div>
         </div>

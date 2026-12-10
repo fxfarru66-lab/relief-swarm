@@ -11,6 +11,7 @@ import {
 } from '../components/globe/markers';
 import { useMoltenInk } from '../fx/useMoltenInk';
 import type { DisasterFeed } from '../hooks/useDisasters';
+import { requestState } from './command-centre/derive';
 import { Icon } from './Icon';
 import { MANIFESTO, TAGLINE, TILES, TITLE } from './content';
 import '../styles/hazard-ink.css';
@@ -64,6 +65,26 @@ function chipName(e: Disaster) {
   return `${e.kind} · ${short.length > 22 ? `${short.slice(0, 21)}…` : short}`;
 }
 
+/** Three live numbers under the hero so the first screen shows the system working. */
+function HeroLive({ state, disasters }: Pick<Props, 'state' | 'disasters'>) {
+  const live = disasters?.source === 'gdacs' ? disasters.events.length : null;
+  const trucks = state?.vehicles.length;
+  const waiting = state?.requests.filter((q) => requestState(state, q.id) !== 'delivered').length;
+  return (
+    <ul className="ink-live" aria-label="Right now">
+      <li>
+        <b>{live ?? '—'}</b> {live === null ? 'live feed reconnecting' : 'disasters live worldwide'}
+      </li>
+      <li>
+        <b>{trucks ?? '—'}</b> relief trucks on the road
+      </li>
+      <li>
+        <b>{waiting ?? '—'}</b> requests being routed
+      </li>
+    </ul>
+  );
+}
+
 const DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const since = (iso: string) => {
   const d = new Date(iso);
@@ -98,11 +119,14 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
     flyingRef.current = on;
     setFlying(on);
   }, []);
-  // Hysteresis so the globe doesn't flip back and forth around one scroll position.
+  // Scrolling into the globe flies in once; scrolling back never yanks it out again.
+  const arrived = useRef(false);
   const onReel = useCallback(
     (k: number) => {
-      if (k > 0.55 && !flyingRef.current) setFly(true);
-      else if (k < 0.2 && flyingRef.current) setFly(false);
+      if (k > 0.35 && !arrived.current) {
+        arrived.current = true;
+        if (!flyingRef.current) setFly(true);
+      }
     },
     [setFly],
   );
@@ -115,6 +139,8 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
   ]);
   const markers = useMemo(() => JSON.parse(markerJson) as GlobeMarker[], [markerJson]);
   const focus: GlobeFocus | null = flying ? picked.focus : null;
+  const top = events[0];
+  const home = useMemo(() => (top ? { lat: top.lat, lng: top.lng } : null), [top]);
   const serious = events.filter((e) => e.alert !== 'Green').length;
 
   return (
@@ -134,9 +160,10 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
             </span>
           </h1>
           <p className="ink-tag">{TAGLINE}</p>
-          <a className="ink-cta btn-siri" href="#command-centre">
+          <a className="ink-cta btn-glass" href="#command-centre">
             Open the command centre <span aria-hidden="true">→</span>
           </a>
+          <HeroLive state={state} disasters={disasters} />
         </div>
         <canvas ref={ink.ink} className="ink-inkc" aria-hidden="true" />
         <div ref={ink.gadget} className="ink-gadget" aria-hidden="true" style={{ opacity: 0 }}>
@@ -148,7 +175,7 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
         <section ref={ink.reel} id="live-map" className="ink-reel" aria-labelledby="reel-title">
           <div className="ink-reel-pin">
             <div ref={ink.reelCard} className="ink-reel-card">
-              <Globe markers={markers} focus={focus} />
+              <Globe markers={markers} focus={focus} home={home} />
               <div className="ink-reel-cap">
                 <small>
                   {disasters?.source === 'gdacs'
@@ -205,7 +232,11 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path ref={ink.edge} d="M0,100 C25,15 75,15 100,100 L100,101 L0,101 Z" fill="#f6d400" />
+            <path
+              ref={ink.edge}
+              d="M0,100 C25,15 75,15 100,100 L100,101 L0,101 Z"
+              fill="var(--brand)"
+            />
           </svg>
           <div className="ink-about-body">
             <h2 id="problem-title" className="ink-kicker">

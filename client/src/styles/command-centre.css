@@ -1,4 +1,4 @@
-/* Command centre — on the template's yellow: cream cards, ink outlines, round corners. */
+/* Command centre — on the brand red: frosted-glass cards, round corners. */
 
 .cc,
 .cc [id] {
@@ -9,11 +9,11 @@
   position: relative;
   z-index: 2;
   padding: clamp(56px, 8vw, 120px) var(--gutter);
-  /* Faint red "danger" glows give the glass panels something to frost. */
+  /* Soft light and shade on the red give the glass panels something to frost. */
   background:
-    radial-gradient(40% 30% at 12% 18%, rgb(229 37 27 / 28%), transparent 70%),
-    radial-gradient(35% 28% at 88% 46%, rgb(255 90 0 / 24%), transparent 70%),
-    radial-gradient(40% 30% at 20% 85%, rgb(229 37 27 / 22%), transparent 70%), var(--yellow);
+    radial-gradient(40% 30% at 12% 18%, rgb(255 214 196 / 45%), transparent 70%),
+    radial-gradient(35% 28% at 88% 46%, rgb(120 16 6 / 22%), transparent 70%),
+    radial-gradient(40% 30% at 20% 85%, rgb(255 214 196 / 35%), transparent 70%), var(--brand);
   color: var(--ink);
 }
 .cc-inner {
@@ -156,31 +156,12 @@
   height: clamp(340px, 52vh, 560px);
   border: 1.5px solid rgb(255 255 255 / 70%);
   border-radius: 20px;
-  /* Sky above the tilted ground plane. */
-  background: linear-gradient(180deg, #f6d9c8, #ffe9a8 45%);
+  background: #efe6df;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }
-/* 2.5D: the street map lies back like a table top seen from a low angle. */
-.cc-map-tilt {
-  position: absolute;
-  inset: -8% -22% -4%;
-  perspective: 900px;
-  perspective-origin: 50% 0%;
-}
-.cc-map-tilt .cc-map-canvas {
-  transform: rotateX(38deg);
-  transform-origin: 50% 70%;
-  box-shadow: 0 -30px 60px rgb(229 37 27 / 18%);
-}
-/* Haze where the map meets the horizon. */
-.cc-map-frame::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 22%;
-  z-index: 500;
-  background: linear-gradient(180deg, rgb(246 217 200 / 90%), transparent);
-  pointer-events: none;
+.cc-map-static {
+  margin: 0;
+  padding: 24px;
 }
 .cc-map-canvas {
   width: 100%;
@@ -324,7 +305,7 @@
   box-shadow:
     0 0 0 1.5px rgb(229 37 27 / 55%),
     0 18px 40px rgb(120 10 0 / 30%);
-  color: var(--yellow);
+  color: var(--brand);
 }
 .helplines h3 {
   margin: 0;
@@ -340,7 +321,7 @@
 }
 .helplines a {
   margin-right: 6px;
-  color: var(--yellow);
+  color: var(--brand);
   font-size: 24px;
   font-weight: 900;
 }
@@ -352,7 +333,3 @@
 }
 
 /* Leaflet sits under our cards, never over the sticky globe. */
-.cc .leaflet-container {
-  z-index: 0;
-  font: inherit;
-}

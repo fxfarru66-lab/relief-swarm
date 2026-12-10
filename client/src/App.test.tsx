@@ -111,7 +111,7 @@ describe('ReliefSwarm site', () => {
   it('puts the scenario on a real map with a text alternative and legend', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
-    const map = await screen.findByRole('img', { name: /Street map of south-west Chennai/ });
+    const map = await screen.findByRole('img', { name: /street map of south-west Chennai/i });
     expect(map.getAttribute('aria-label')).toContain('2 trucks (1 blocked)');
     expect(screen.getByRole('list', { name: 'Map legend' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
@@ -136,6 +136,37 @@ describe('ReliefSwarm site', () => {
       ),
     );
     expect(await screen.findByText(/flood severity 4\/5/)).toBeTruthy();
+  });
+
+  it('generates a non-weather disaster that the swarm routes around', async () => {
+    const fetchMock = stubFetch({
+      ...defaultRoutes(),
+      '/api/sim/incident': () => {
+        const next = makeState();
+        next.hazards = [
+          {
+            ...next.hazards[0],
+            id: 'incident-1',
+            name: 'Building collapse near Guindy medical depot',
+            severity: 5,
+            cause: 'Building collapse: debris blocks the road',
+          },
+        ];
+        return Response.json(next);
+      },
+    });
+    render(<App />);
+    await screen.findByRole('region', { name: 'Situation report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate a disaster' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/sim/incident',
+        expect.objectContaining({ method: 'POST' }),
+      ),
+    );
+    expect(
+      await screen.findByText(/Building collapse near Guindy medical depot: severity 5\/5/),
+    ).toBeTruthy();
   });
 
   it('sends a relief request and shows server field errors', async () => {

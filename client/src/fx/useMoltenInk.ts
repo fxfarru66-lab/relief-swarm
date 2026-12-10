@@ -146,7 +146,7 @@ export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
       const o = sec.getBoundingClientRect();
       const list = tilesRef.current;
       x.scale(dpr, dpr);
-      x.fillStyle = '#f6d400';
+      x.fillStyle = '#f05a46';
       x.fillRect(0, 0, c.width, c.height);
       sec.querySelectorAll<HTMLElement>('[data-card]').forEach((el, i) => {
         const r = el.getBoundingClientRect();
@@ -499,7 +499,7 @@ export function useMoltenInk({ skipLoader, tiles, onReel }: Options) {
           if (footTrail.length - i <= room)
             blobs.push({ x: b.x, y: b.y + (1 - k) * 22, r: b.r * Math.sqrt(k) });
         }
-        drawBlobs(footGl, dpr, blobs.slice(0, 64), 0, [0.965, 0.83, 0], tn);
+        drawBlobs(footGl, dpr, blobs.slice(0, 64), 0, [0.94, 0.353, 0.275], tn);
       }
     };
     // Run only while the tab is visible.
