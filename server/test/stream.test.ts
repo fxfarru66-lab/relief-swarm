@@ -7,7 +7,7 @@ import http from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
-import { streamHandler } from '../src/routes/stream.js';
+import { MAX_STREAMS_PER_CLIENT, streamHandler } from '../src/routes/stream.js';
 import { createSimulation } from '../src/sim/engine.js';
 
 async function openStream(url: string) {
@@ -35,6 +35,7 @@ it('shares two timers across 50 streams, sends a 20-second heartbeat and frees a
   const sim = createSimulation(42);
   const subscribe = vi.spyOn(sim, 'subscribe');
   const handler = streamHandler(sim, 30000);
+  let visitor = 0;
   function connect() {
     const res = Object.assign(new EventEmitter(), {
       writableLength: 0,
@@ -43,7 +44,7 @@ it('shares two timers across 50 streams, sends a 20-second heartbeat and frees a
       write: vi.fn(),
       json: vi.fn(),
     });
-    handler({} as Request, res as unknown as Response, vi.fn());
+    handler({ ip: `10.0.0.${visitor++}` } as Request, res as unknown as Response, vi.fn());
     return res;
   }
   const clients = Array.from({ length: 50 }, connect);
@@ -101,5 +102,35 @@ it('streams an initial snapshot, new events and changed state, then stops after 
   } finally {
     clients.forEach((client) => client.close());
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it('limits one client address to five streams and frees a slot when one closes', () => {
+  vi.useFakeTimers();
+  const handler = streamHandler(createSimulation(42), 30000);
+  const open = (ip: string) => {
+    const res = Object.assign(new EventEmitter(), {
+      writableLength: 0,
+      set: vi.fn().mockReturnThis(),
+      status: vi.fn().mockReturnThis(),
+      write: vi.fn(),
+      json: vi.fn(),
+    });
+    handler({ ip } as Request, res as unknown as Response, vi.fn());
+    return res;
+  };
+  const mine = Array.from({ length: MAX_STREAMS_PER_CLIENT }, () => open('10.1.1.1'));
+  try {
+    expect(open('10.1.1.1').status).toHaveBeenCalledWith(503);
+    const other = open('10.2.2.2');
+    expect(other.status).not.toHaveBeenCalled();
+    mine.push(other);
+    mine[0].emit('close');
+    const reopened = open('10.1.1.1');
+    mine.push(reopened);
+    expect(reopened.status).not.toHaveBeenCalled();
+  } finally {
+    mine.forEach((res) => res.emit('close'));
+    vi.useRealTimers();
   }
 });

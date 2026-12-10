@@ -36,15 +36,17 @@ function shortestPath(
     let current = start;
     let best = Infinity;
     for (const index of open) {
-      if (estimate.get(index)! < best) {
-        best = estimate.get(index)!;
+      const guess = estimate.get(index) ?? Infinity;
+      if (guess < best) {
+        best = guess;
         current = index;
       }
     }
     if (current === goal) {
       const path = [goal];
       while (current !== start) {
-        current = previous.get(current)!;
+        // Every settled node except the start has a predecessor.
+        current = previous.get(current) ?? start;
         path.push(current);
       }
       return path.reverse().map((index) => nodes[index]);
@@ -52,7 +54,7 @@ function shortestPath(
     open.delete(current);
     for (const edge of neighbors[current]) {
       if (avoidFloods && edge.blocked) continue;
-      const km = cost.get(current)! + edge.km;
+      const km = (cost.get(current) ?? Infinity) + edge.km;
       if (km >= (cost.get(edge.to) ?? Infinity)) continue;
       previous.set(edge.to, current);
       cost.set(edge.to, km);
@@ -72,8 +74,9 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
   const closures = (path: LatLng[]) =>
     pathIntersectsAnyHazard(path, hazards, roadClearanceKmPerLevel);
   for (const [a, b] of edges) {
-    const start = indexByPosition.get(coordinateKey(a))!;
-    const end = indexByPosition.get(coordinateKey(b))!;
+    const start = indexByPosition.get(coordinateKey(a));
+    const end = indexByPosition.get(coordinateKey(b));
+    if (start === undefined || end === undefined) continue;
     const km = haversineKm(a, b);
     const blocked = closures([a, b]).length > 0;
     neighbors[start].push({ to: end, km, blocked });

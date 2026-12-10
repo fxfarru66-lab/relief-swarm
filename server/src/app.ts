@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { readConfig } from './config.js';
 import { logger } from './lib/logger.js';
+import { makeLimiter } from './lib/rateLimit.js';
 import { apiRouter, type ApiExtras } from './routes/api.js';
 import { createBriefingAgent } from './agents/briefing.js';
 import { createDisasterFeed } from './services/disasters.js';
@@ -87,13 +87,7 @@ export function createApp(
   );
   app.use(
     '/api',
-    rateLimit({
-      limit: 120,
-      windowMs: 60_000,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      message: { error: 'Too Many Requests' },
-    }),
+    makeLimiter(120),
     cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
     apiRouter(createSimulation(42, createServices(config)), config.TICK_MS, {
       // Tests never reach GDACS: they stay offline and deterministic without a .env.

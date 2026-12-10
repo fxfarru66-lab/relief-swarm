@@ -18,4 +18,8 @@ Do not open a public issue. You will get a reply within 72 hours.
 | AI        | Gemini receives server-computed facts only, never user notes (no prompt injection path); its JSON is schema-checked before use                 | `server/src/agents/briefing.ts`                                                             |
 | Runtime   | Non-root `node` user in a minimal Alpine image with a health check                                                                             | `Dockerfile`                                                                                |
 
+| Abuse | 120 requests a minute per client on `/api`, 30 on commands, 10 on Gemini briefings; at most 500 open relief requests; 50 live streams, 5 per client | `server/src/lib/rateLimit.ts`, `server/src/routes/` |
+
+**Why `style-src` allows `'unsafe-inline'`:** React sets `style` attributes for the live map overlays and the ink animation, and the map libraries inject their own styles. Inline styles cannot run code, and scripts stay locked to `'self'` (plus the Google Maps loader) with no inline script at all, which is the part of CSP that stops XSS.
+
 Supported version: the latest commit on `main`.

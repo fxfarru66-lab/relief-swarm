@@ -132,10 +132,10 @@ export function RequestForm({ onCreated }: { onCreated: () => void }) {
                     checked={on}
                     onChange={() =>
                       setPicked((p) => {
-                        const copy = { ...p };
-                        if (on) delete copy[item];
-                        else copy[item] = '50';
-                        return copy;
+                        if (!on) return { ...p, [item]: '50' };
+                        return Object.fromEntries(
+                          Object.entries(p).filter(([key]) => key !== item),
+                        ) as Partial<Record<SupplyItem, string>>;
                       })
                     }
                   />

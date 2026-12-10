@@ -1,7 +1,7 @@
 import { agentEvent } from '../agents/event.js';
 import { fleetTracker, vehicleRouteIndex } from '../agents/fleetTracker.js';
 import type { PlanRoute } from '../agents/routePlanner.js';
-import type { AgentEvent, LatLng, Route, SimulationState } from '../domain/types.js';
+import type { AgentEvent, LatLng, Route, SimulationState, Vehicle } from '../domain/types.js';
 import { pathIntersectsAnyHazard, roadClearanceKmPerLevel } from '../lib/geo.js';
 
 // A storm can close a later segment while the truck is still approaching it.
@@ -14,9 +14,12 @@ export async function updateJourneys(state: SimulationState, plan: PlanRoute, mo
     state.orders.map(async (original) => {
       if (original.stage === 'delivered') return original;
       let order = original;
-      let vehicle = vehicles.get(order.vehicleId)!;
+      const assigned = vehicles.get(order.vehicleId);
+      const request = state.requests.find((r) => r.id === order.requestId);
+      // Orders always reference a known truck and request; skip defensively if not.
+      if (!assigned || !request) return original;
+      let vehicle: Vehicle = assigned;
       let route = vehicle.routeId ? previousRoutes.get(vehicle.routeId) : undefined;
-      const request = state.requests.find((r) => r.id === order.requestId)!;
 
       async function setCourse(destination: LatLng, rerouting: boolean) {
         const result = await plan(
@@ -59,7 +62,8 @@ export async function updateJourneys(state: SimulationState, plan: PlanRoute, mo
         const destination =
           order.stage === 'delivery'
             ? request.location
-            : state.suppliers.find((s) => s.id === order.supplierId)!.location;
+            : (state.suppliers.find((s) => s.id === order.supplierId)?.location ??
+              request.location);
         await setCourse(destination, true);
       }
       if (move && route) {

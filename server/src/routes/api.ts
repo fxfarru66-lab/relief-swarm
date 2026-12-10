@@ -1,7 +1,7 @@
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import type { BriefingAgent } from '../agents/briefing.js';
+import { makeLimiter } from '../lib/rateLimit.js';
 import { redactDto } from '../security/redactor.js';
 import type { DisasterFeed } from '../services/disasters.js';
 import type { Simulation } from '../sim/engine.js';
@@ -24,6 +24,7 @@ const bodyError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
 };
 
 const commandSchema = z.strictObject({});
+const vehicleIdSchema = z.string().regex(/^[\w-]{1,40}$/);
 const emptyCommand: RequestHandler = (req, _res, next) => {
   if (
     req.body !== undefined ||
@@ -66,13 +67,7 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
     res.set('Cache-Control', 'public, max-age=300').json(await extras.disasters());
   });
   // Model-backed, so it gets a tighter budget than the rest of the API.
-  const briefingLimit = rateLimit({
-    limit: 10,
-    windowMs: 60_000,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: { error: 'Too Many Requests' },
-  });
+  const briefingLimit = makeLimiter(10);
   router.get('/briefing', briefingLimit, async (_req, res) => {
     res.set('Cache-Control', 'no-store').json(await extras.briefing(sim.state));
   });
@@ -83,14 +78,8 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
     res.set('Cache-Control', 'no-store').json(redactDto(sim.state));
   });
   // Commands change the shared simulation, so they get a tighter budget than reads.
-  const commandLimit = rateLimit({
-    limit: 30,
-    windowMs: 60_000,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: { error: 'Too Many Requests' },
-  });
-  router.post(['/requests', '/sim/{*command}'], commandLimit);
+  const commandLimit = makeLimiter(30);
+  router.post(['/requests', '/sim/{*command}', '/vehicles/{*vehicle}'], commandLimit);
   router.post('/sim/tick', emptyCommand, async (_req, res) => {
     res.json(await sim.tick());
   });
@@ -110,7 +99,14 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
     }
     res.status(201).json(await sim.addRequest(req.body));
   });
-  router.use(['/requests', '/sim'], bodyError);
+  // Live telemetry hook: a truck's GPS unit reports where it is parked.
+  router.post('/vehicles/:id/location', async (req, res) => {
+    const id = vehicleIdSchema.parse(req.params.id);
+    const fix = await sim.reportLocation(id, req.body);
+    if (fix.ok) res.json(fix.state.vehicles.find((v) => v.id === id));
+    else res.status(fix.status).json({ error: fix.error });
+  });
+  router.use(['/requests', '/sim', '/vehicles'], bodyError);
   router.use((_req, res) => {
     res.status(404).json({ error: 'Not Found' });
   });

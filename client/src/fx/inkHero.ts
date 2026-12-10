@@ -25,8 +25,7 @@ export function createHeroInk(hero: HTMLElement, gl: Gl, { boxes, dpr }: InkCanv
     const scale = Math.max(0.5, boxes.name.h / 180);
     const samples = e.getCoalescedEvents?.();
     if (samples) {
-      for (let i = 0; i < samples.length; i++) {
-        const p = samples[i];
+      for (const p of samples) {
         stroke.sample(p.clientX - rect.left, p.clientY - rect.top, p.timeStamp / 1000, scale);
       }
     }

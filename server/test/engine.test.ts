@@ -146,3 +146,13 @@ it('reports a non-weather incident on a live route, reroutes around it, then cle
   for (let i = 0; i < 20; i++) later = await sim.tick();
   expect(later.hazards.some((h) => h.id === 'incident-1')).toBe(false);
 });
+
+it('stays bounded over a long run: 400 ticks keep the event log capped and routes tidy', async () => {
+  const sim = createSimulation(7);
+  for (let i = 0; i < 400; i++) await sim.tick();
+  const { events, routes, vehicles, tick } = sim.state;
+  expect(tick).toBe(400);
+  expect(events.length).toBeLessThanOrEqual(250);
+  // One live route at most per truck: finished routes are dropped, not accumulated.
+  expect(routes.length).toBeLessThanOrEqual(vehicles.length);
+}, 60_000);

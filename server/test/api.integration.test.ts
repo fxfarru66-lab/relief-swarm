@@ -114,3 +114,61 @@ describe('API integration: abuse limits on the shared simulation', () => {
     expect(res.body.error).toMatch(/too many open relief requests/i);
   });
 });
+
+describe('API integration: live GPS telemetry hook', () => {
+  it('moves a parked truck to its reported position and logs it as Fleet Tracker', async () => {
+    const server = app();
+    const res = await http(server)
+      .post('/api/vehicles/vehicle-1/location')
+      .send({ lat: 12.99, lng: 80.206 })
+      .expect(200);
+    expect(res.body).toMatchObject({ id: 'vehicle-1', position: { lat: 12.99, lng: 80.206 } });
+    const { body: state } = (await http(server).get('/api/state').expect(200)) as {
+      body: SimulationState;
+    };
+    expect(state.vehicles.find((v) => v.id === 'vehicle-1')?.position).toEqual({
+      lat: 12.99,
+      lng: 80.206,
+    });
+    expect(state.events.at(-1)).toMatchObject({ agent: 'fleetTracker' });
+  });
+
+  it('rejects unknown trucks, off-network fixes and malformed bodies', async () => {
+    const server = app();
+    await http(server)
+      .post('/api/vehicles/vehicle-99/location')
+      .send({ lat: 12.99, lng: 80.2 })
+      .expect(404);
+    await http(server)
+      .post('/api/vehicles/vehicle-1/location')
+      .send({ lat: 28.6, lng: 77.2 })
+      .expect(422);
+    const bad = await http(server)
+      .post('/api/vehicles/vehicle-1/location')
+      .send({ lat: 'north', lng: 80.2, extra: true })
+      .expect(400);
+    expect(bad.body.error).toBe('Invalid request body');
+    await http(server)
+      .post('/api/vehicles/bad id!/location')
+      .send({ lat: 12.99, lng: 80.2 })
+      .expect(400);
+  });
+
+  it('refuses a fix for a truck that is out on a route', async () => {
+    const server = app();
+    await http(server)
+      .post('/api/requests')
+      .send({ location: east, items: [{ item: 'water', qty: 30 }], peopleAffected: 40 })
+      .expect(201);
+    await http(server).post('/api/sim/tick').send({}).expect(200);
+    const { body: state } = (await http(server).get('/api/state').expect(200)) as {
+      body: SimulationState;
+    };
+    const busy = state.vehicles.find((v) => v.status !== 'idle');
+    expect(busy).toBeDefined();
+    await http(server)
+      .post(`/api/vehicles/${busy!.id}/location`)
+      .send({ lat: 12.99, lng: 80.206 })
+      .expect(409);
+  });
+});

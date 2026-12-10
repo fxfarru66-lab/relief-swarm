@@ -40,10 +40,13 @@ export function fitLoad(offer: SupplyOffer, availableKg: number) {
 export function outstandingRequests(state: SimulationState) {
   const outstanding = new Map(state.requests.map((request) => [request.id, request.items]));
   for (const order of state.orders) {
-    outstanding.set(order.requestId, subtractItems(outstanding.get(order.requestId)!, order.items));
+    outstanding.set(
+      order.requestId,
+      subtractItems(outstanding.get(order.requestId) ?? [], order.items),
+    );
   }
   return state.requests
-    .map((request) => ({ ...request, items: outstanding.get(request.id)! }))
+    .map((request) => ({ ...request, items: outstanding.get(request.id) ?? [] }))
     .filter((request) => request.items.length);
 }
 

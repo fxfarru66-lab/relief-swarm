@@ -39,7 +39,9 @@ export class LruCache<T> {
     this.#entries.delete(key);
     this.#entries.set(key, { value, expires: this.now() + this.ttlMs });
     while (this.#entries.size > this.maxEntries) {
-      this.#entries.delete(this.#entries.keys().next().value!);
+      const oldest = this.#entries.keys().next();
+      if (oldest.done) break;
+      this.#entries.delete(oldest.value);
     }
   }
 }

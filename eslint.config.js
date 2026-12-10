@@ -7,7 +7,8 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   { ignores: ['design/**', '**/dist/**', '**/coverage/**', '**/node_modules/**'] },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.strict,
+  ...tseslint.configs.stylistic,
   {
     files: ['client/src/**/*.tsx'],
     plugins: { 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
@@ -21,6 +22,14 @@ export default tseslint.config(
     files: ['client/src/**/*.{ts,tsx}', 'server/src/**/*.ts'],
     ignores: ['**/*.test.*'],
     rules: { 'max-lines': ['error', 250], 'no-console': 'error' },
+  },
+  {
+    // Tests assert on fixtures they built themselves and stub callbacks with empty functions.
+    files: ['**/*.test.*', 'server/test/**'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-empty-function': 'off',
+    },
   },
   prettier,
 );

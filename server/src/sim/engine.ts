@@ -5,8 +5,10 @@ import { geminiCoordinator } from '../agents/geminiCoordinator.js';
 import { weatherSentinel } from '../agents/weatherSentinel.js';
 import { readConfig } from '../config.js';
 import {
+  latLngSchema,
   requestInputSchema,
   type AgentEvent,
+  type LatLng,
   type RequestInput,
   type SimulationState,
 } from '../domain/types.js';
@@ -16,6 +18,7 @@ import { serviceRoutePlanner } from '../services/routes.js';
 import { createIncident, type Incident } from './incidents.js';
 import { updateJourneys } from './journeys.js';
 import { createScenario, readingsAt, simulationTime, withStormLevel } from './scenario.js';
+import { applyLocationFix } from './telemetry.js';
 
 function freezeSnapshot<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -29,6 +32,8 @@ export interface SimulationChange {
   events: AgentEvent[];
   state: Partial<Omit<SimulationState, 'events'>>;
 }
+
+const ignore = () => undefined;
 
 /** Create a simulation that queues commands and publishes each state change to its subscribers. */
 export function createSimulation(
@@ -52,10 +57,8 @@ export function createSimulation(
 
   function enqueue<T>(action: () => T | Promise<T>) {
     const result = commands.then(action);
-    commands = result.then(
-      () => {},
-      () => {},
-    );
+    // The queue only orders commands; each caller handles its own result or error.
+    commands = result.then(ignore, ignore);
     return result;
   }
   function identify(events: AgentEvent[]) {
@@ -95,7 +98,10 @@ export function createSimulation(
       const diff = Object.fromEntries(
         Object.entries(state).filter(
           ([key, value]) =>
-            key !== 'events' && !isDeepStrictEqual(previous[key as keyof SimulationState], value),
+            key !== 'events' &&
+            // State is immutable, so an unchanged slice is the same object: skip the deep compare.
+            previous[key as keyof SimulationState] !== value &&
+            !isDeepStrictEqual(previous[key as keyof SimulationState], value),
         ),
       );
       for (const notify of listeners) notify({ events: added, state: diff });
@@ -200,6 +206,15 @@ export function createSimulation(
           ),
         ]);
         return update(state.tick, state.stormLevel, false);
+      });
+    },
+    /** A GPS fix from a truck's telematics unit; see `applyLocationFix` for the rules. */
+    reportLocation(vehicleId: string, position: LatLng) {
+      const parsed = latLngSchema.parse(position);
+      return enqueue(() => {
+        const fix = applyLocationFix(state, scenario.roadGraph.nodes, vehicleId, parsed);
+        if (fix.ok) publish(fix.state, [fix.event]);
+        return fix;
       });
     },
     addRequest(input: RequestInput) {
