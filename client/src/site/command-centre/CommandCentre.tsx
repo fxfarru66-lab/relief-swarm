@@ -2,11 +2,13 @@ import { lazy, Suspense } from 'react';
 import type { Swarm } from '../../hooks/useSwarm';
 import { Helplines } from '../Helplines';
 import { Icon } from '../Icon';
+import { BriefingPanel } from './BriefingPanel';
 import { clock, serviceChips, sitrep } from './derive';
+import { DispatchBoard } from './DispatchBoard';
 import { RequestForm } from './RequestForm';
 import '../../styles/command-centre.css';
 
-// Leaflet and the Google Maps loader are only fetched with the map itself.
+// MapLibre and the Google Maps loader are only fetched with the map itself.
 const LiveMap = lazy(() => import('./LiveMap'));
 
 /** The live response: what the swarm sees and does, in plain words and on a real map. */
@@ -75,9 +77,15 @@ export function CommandCentre({ swarm }: { swarm: Swarm }) {
               </p>
             </section>
             <div data-reveal="">
+              <BriefingPanel />
+            </div>
+            <div data-reveal="">
               <Suspense fallback={<p className="cc-panel">Loading the map…</p>}>
                 <LiveMap state={state} />
               </Suspense>
+            </div>
+            <div data-reveal="">
+              <DispatchBoard state={state} />
             </div>
             <div data-reveal="">
               <RequestForm onCreated={() => void swarm.refresh()} />

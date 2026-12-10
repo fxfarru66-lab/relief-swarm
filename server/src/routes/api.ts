@@ -1,5 +1,7 @@
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import type { BriefingAgent } from '../agents/briefing.js';
 import { redactDto } from '../security/redactor.js';
 import type { DisasterFeed } from '../services/disasters.js';
 import type { Simulation } from '../sim/engine.js';
@@ -36,6 +38,8 @@ const emptyCommand: RequestHandler = (req, _res, next) => {
 export interface ApiExtras {
   /** Live disasters for the globe (GDACS); cached by the feed itself. */
   disasters: () => Promise<DisasterFeed>;
+  /** Commander's briefing: Gemini structured output with a rule-based fallback. */
+  briefing: BriefingAgent;
   /** Browser key for the Maps JavaScript API; must be HTTP-referrer restricted. */
   mapsBrowserKey?: string;
 }
@@ -52,6 +56,17 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   });
   router.get('/disasters', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=300').json(await extras.disasters());
+  });
+  // Model-backed, so it gets a tighter budget than the rest of the API.
+  const briefingLimit = rateLimit({
+    limit: 10,
+    windowMs: 60_000,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too Many Requests' },
+  });
+  router.get('/briefing', briefingLimit, async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(await extras.briefing(sim.state));
   });
   router.get('/config', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ mapsKey: extras.mapsBrowserKey ?? null });

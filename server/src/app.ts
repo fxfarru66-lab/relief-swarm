@@ -9,7 +9,9 @@ import helmet from 'helmet';
 import { readConfig } from './config.js';
 import { logger } from './lib/logger.js';
 import { apiRouter, type ApiExtras } from './routes/api.js';
+import { createBriefingAgent } from './agents/briefing.js';
 import { createDisasterFeed } from './services/disasters.js';
+import { createGeminiJsonModel, offlineJsonModel } from './services/gemini.js';
 import { createServices } from './services/index.js';
 import { createSimulation } from './sim/engine.js';
 
@@ -85,6 +87,11 @@ export function createApp(
       // Tests never reach GDACS: they stay offline and deterministic without a .env.
       disasters:
         extras.disasters ?? (config.NODE_ENV === 'test' ? offlineDisasters : createDisasterFeed()),
+      briefing:
+        extras.briefing ??
+        createBriefingAgent(
+          config.NODE_ENV === 'test' ? offlineJsonModel : createGeminiJsonModel(config),
+        ),
       mapsBrowserKey: extras.mapsBrowserKey ?? config.GOOGLE_MAPS_BROWSER_KEY,
     }),
   );

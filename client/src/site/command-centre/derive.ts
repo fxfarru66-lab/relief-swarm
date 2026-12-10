@@ -1,4 +1,46 @@
-import type { ServiceStatus, SimulationState } from '../../api/types';
+import type { LatLng, Route, ServiceStatus, SimulationState } from '../../api/types';
+
+export function mapsDirectionsUrl(from: LatLng, to: LatLng): string {
+  const params = new URLSearchParams({
+    api: '1',
+    origin: `${from.lat},${from.lng}`,
+    destination: `${to.lat},${to.lng}`,
+    travelmode: 'driving',
+  });
+  return `https://www.google.com/maps/dir/?${params}`;
+}
+
+function routeSummary(route?: Route): string {
+  if (!route) return '—';
+  const summary = `${route.distanceKm.toFixed(1)} km · ${Math.round(route.etaMin)} min`;
+  const count = route.avoidedHazardIds.length;
+  return count ? `${summary} · avoids ${count} hazard${count === 1 ? '' : 's'}` : summary;
+}
+
+export function dispatchRows(state: SimulationState) {
+  const rows = [];
+  // Orders are appended in dispatch order, so walk backwards to get the newest first.
+  for (let index = state.orders.length - 1; index >= 0 && rows.length < 8; index--) {
+    const order = state.orders[index];
+    if (order.stage === 'delivered') continue;
+    const vehicle = state.vehicles.find((v) => v.id === order.vehicleId);
+    const supplier = state.suppliers.find((s) => s.id === order.supplierId);
+    const request = state.requests.find((r) => r.id === order.requestId);
+    if (!vehicle || !supplier || !request) continue;
+
+    rows.push({
+      id: order.id,
+      truck: vehicle.label,
+      from: supplier.name,
+      to: `${request.peopleAffected} people${request.note ? ` · ${request.note}` : ''}`,
+      load: `${order.weightKg} kg`,
+      route: routeSummary(state.routes.find((route) => route.id === vehicle.routeId)),
+      status: order.stage === 'pickup' ? 'Collecting supplies' : 'On the way',
+      directionsUrl: mapsDirectionsUrl(supplier.location, request.location),
+    });
+  }
+  return rows;
+}
 
 export type RequestState = 'waiting' | 'assigned' | 'delivered';
 

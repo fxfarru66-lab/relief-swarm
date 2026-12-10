@@ -99,11 +99,23 @@ describe('ReliefSwarm site', () => {
       within(report).getAllByText(/Latest decision \(06:06 am IST\): Dispatched Relief truck 1/),
     ).toHaveLength(2);
 
+    const board = screen.getByRole('region', { name: 'Dispatch board' });
+    expect(within(board).getByText(/No trucks are out right now/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask Gemini for a briefing' })).toBeTruthy();
+
     const source = FakeEventSource.instances.at(-1);
     expect(source?.url).toBe('/api/stream');
     const worse = makeState();
     worse.hazards = [{ ...worse.hazards[0], severity: 5 }];
+    worse.orders = [...worse.orders, { ...worse.orders[0], id: 'order-2', stage: 'delivery' }];
     act(() => source?.emit('state', worse));
+    const row = within(board).getByRole('row', { name: /Relief truck 1/ });
+    expect(within(row).getByText('3.2 km · 9 min · avoids 1 hazard')).toBeTruthy();
+    expect(
+      within(row)
+        .getByRole('link', { name: /Open in Google Maps/ })
+        .getAttribute('href'),
+    ).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&/);
     expect(await screen.findByText(/Live · \d\d:\d\d [ap]m IST/)).toBeTruthy();
     expect(screen.getByText(/Adyar riverbank: flood severity 5\/5/)).toBeTruthy();
   });

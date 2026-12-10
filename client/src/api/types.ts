@@ -117,6 +117,14 @@ export interface ServiceStatus {
   store: string;
 }
 
+/** Commander's briefing from `/api/briefing`: Gemini structured output or the rule fallback. */
+export interface Briefing {
+  headline: string;
+  risks: string[];
+  actions: string[];
+  source: 'gemini' | 'rules';
+}
+
 export function isSimulationState(value: unknown): value is SimulationState {
   const v = value as Partial<SimulationState> | null;
   return Boolean(

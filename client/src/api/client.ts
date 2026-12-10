@@ -1,5 +1,6 @@
 import {
   isSimulationState,
+  type Briefing,
   type ReliefRequest,
   type RequestInput,
   type ServiceStatus,
@@ -47,5 +48,6 @@ export const api = {
   incident: () => expectState(call('/api/sim/incident', post())),
   addRequest: (input: RequestInput) => call<ReliefRequest>('/api/requests', post(input)),
   disasters: (signal?: AbortSignal) => call<DisasterFeed>('/api/disasters', { signal }),
+  briefing: () => call<Briefing>('/api/briefing'),
   config: (signal?: AbortSignal) => call<{ mapsKey: string | null }>('/api/config', { signal }),
 };

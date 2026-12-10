@@ -332,4 +332,55 @@
   font-size: 14px;
 }
 
-/* Leaflet sits under our cards, never over the sticky globe. */
+/* Dispatch board */
+.cc-board {
+  min-width: 0;
+}
+.cc-board-scroll {
+  overflow-x: auto;
+}
+.cc-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.cc-board th,
+.cc-board td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgb(0 0 0 / 12%);
+}
+.cc-board a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Commander's briefing */
+.cc-briefing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cc-briefing-source {
+  margin: 12px 0 0;
+  color: #57523f;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cc-briefing-headline {
+  margin: 6px 0 0;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 700;
+}
+.cc-briefing h4 {
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.cc-briefing ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
