@@ -127,7 +127,7 @@ export const LOADER_FRAG = [
   ' vec2 q=(vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr)-(uRes/uDpr)*vec2(.5,.5);',
   ' float maxD=length(uRes/uDpr)*.5;',
   ' vec3 navy=mix(vec3(.02,.05,.15),vec3(.09,.2,.48),cl(.5-q.y/(uRes.y/uDpr)+.2));',
-  ' vec3 yel=vec3(.94,.353,.275);',
+  ' vec3 yel=vec3(.97,.84,0.);',
   ' float t=uT;vec3 col=navy;',
   ' float md=markSdf(q,t);float mA=(1.-smoothstep(-.8,.8,md))*(1.-sp(t,1.05,1.35));',
   ' vec3 mCol=mix(vec3(1.),yel,sp(t,.82,1.));col=mix(col,mCol,mA);',

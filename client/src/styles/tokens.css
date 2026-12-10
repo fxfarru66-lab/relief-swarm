@@ -1,7 +1,7 @@
 :root {
   color-scheme: light dark;
-  /* Warm tomato red: reads as "alert" without shouting. Black text on it is 5.7:1. */
-  --brand: #f05a46;
+  /* The template's signal yellow; red is kept for danger (hazards, glows). */
+  --brand: #f6d400;
   --ink: #0d0d0d;
   --paper: #fffbe6;
   --cc-bg: #0d0d0d;

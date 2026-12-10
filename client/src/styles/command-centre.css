@@ -1,4 +1,4 @@
-/* Command centre — on the brand red: frosted-glass cards, round corners. */
+/* Command centre — on the brand yellow: frosted-glass cards, round corners. */
 
 .cc,
 .cc [id] {
@@ -9,11 +9,11 @@
   position: relative;
   z-index: 2;
   padding: clamp(56px, 8vw, 120px) var(--gutter);
-  /* Soft light and shade on the red give the glass panels something to frost. */
+  /* Faint red "danger" glows on the yellow give the glass panels something to frost. */
   background:
-    radial-gradient(40% 30% at 12% 18%, rgb(255 214 196 / 45%), transparent 70%),
-    radial-gradient(35% 28% at 88% 46%, rgb(120 16 6 / 22%), transparent 70%),
-    radial-gradient(40% 30% at 20% 85%, rgb(255 214 196 / 35%), transparent 70%), var(--brand);
+    radial-gradient(40% 30% at 12% 18%, rgb(229 37 27 / 28%), transparent 70%),
+    radial-gradient(35% 28% at 88% 46%, rgb(255 90 0 / 24%), transparent 70%),
+    radial-gradient(40% 30% at 20% 85%, rgb(229 37 27 / 22%), transparent 70%), var(--brand);
   color: var(--ink);
 }
 .cc-inner {
