@@ -13,7 +13,11 @@ interface Props {
 
 function GlobeFallback({ markers, focus }: Pick<Props, 'markers' | 'focus'>) {
   return (
-    <div className="globe-fallback" role="img" aria-label="Map of the affected area">
+    <div
+      className="globe-fallback"
+      role="img"
+      aria-label={`Map of the affected area. ${describeMarkers(markers)}`}
+    >
       <p>
         {focus ? `Focused on ${focus.label}` : 'Monitoring the affected region'}
         <br />

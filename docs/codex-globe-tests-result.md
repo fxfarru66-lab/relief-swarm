@@ -1,0 +1,1 @@
+11/11 client tests passed, including 7 new globe tests. Lint passed.

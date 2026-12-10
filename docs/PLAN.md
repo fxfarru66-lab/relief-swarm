@@ -25,7 +25,7 @@ All agent messages stream into a live "Swarm Feed".
 
 ## UI (dark emergency control room)
 
-- Hero: code-driven globe (cobe) zooming into the affected region, pulsing hazard zones. Reduced-motion → static.
+- Hero: realistic three.js Earth (GetLayers Dot Globe, `client/src/components/globe`) that flies to Chennai on scroll, pulsing flood-zone markers. Reduced-motion → still; no WebGL → accessible fallback.
 - Command centre: map (Google Maps JS) with vehicles, hazards, safe routes; Swarm Feed (aria-live);
   Orders panel; Supplies panel; KPI tiles (people served, ETA, trucks active, routes avoided).
 - Every visual has an accessible table equivalent. Controls: "Start scenario", "Escalate storm", "Add relief request".
