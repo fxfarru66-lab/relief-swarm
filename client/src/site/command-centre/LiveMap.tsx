@@ -87,7 +87,8 @@ export default function LiveMap({ state }: { state: SimulationState }) {
       </figcaption>
       <div
         className="cc-map-frame"
-        role="img"
+        // A region, not an image: the map holds its own zoom and compass controls.
+        role="region"
         aria-label={`3D street map of south-west Chennai. ${describeMap(state)}`}
       >
         {key === undefined ? null : key ? (

@@ -123,7 +123,7 @@ describe('ReliefSwarm site', () => {
   it('puts the scenario on a real map with a text alternative and legend', async () => {
     stubFetch(defaultRoutes());
     render(<App />);
-    const map = await screen.findByRole('img', { name: /street map of south-west Chennai/i });
+    const map = await screen.findByRole('region', { name: /street map of south-west Chennai/i });
     expect(map.getAttribute('aria-label')).toContain('2 trucks (1 blocked)');
     expect(screen.getByRole('list', { name: 'Map legend' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
