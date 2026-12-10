@@ -1,0 +1,63 @@
+import { STATUS_CODES } from 'node:http';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import compression from 'compression';
+import cors from 'cors';
+import express, { type ErrorRequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import { readConfig } from './config.js';
+import { logger } from './lib/logger.js';
+
+const builtClient = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+
+const handleError: ErrorRequestHandler = (error: unknown, req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  const status = error instanceof Error && 'status' in error ? error.status : 500;
+  const code = typeof status === 'number' && status >= 400 && STATUS_CODES[status] ? status : 500;
+  if (code >= 500) {
+    logger.error({ status: code, method: req.method }, 'Request failed');
+  }
+  res.status(code).json({ error: STATUS_CODES[code] ?? 'Request failed' });
+};
+
+export function createApp(config = readConfig(), clientDist = builtClient) {
+  const app = express();
+  if (config.K_SERVICE) app.set('trust proxy', 1);
+  app.use(helmet(), compression());
+  app.use(
+    '/api',
+    rateLimit({
+      limit: 120,
+      windowMs: 60_000,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: { error: 'Too Many Requests' },
+    }),
+    cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
+    express.json({ limit: '100kb' }),
+  );
+  app.get('/api/health', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ status: 'ok' });
+  });
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not Found' });
+  });
+
+  if (config.NODE_ENV === 'production') {
+    app.use(express.static(clientDist));
+    app.get('/{*path}', (req, res, next) => {
+      if (extname(req.path) || !req.accepts('html')) return next();
+      res.sendFile(join(clientDist, 'index.html'));
+    });
+  }
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not Found' });
+  });
+  app.use(handleError);
+  return app;
+}
