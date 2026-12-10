@@ -72,7 +72,9 @@ export function ruleBriefing(f: BriefingFacts): Briefing {
   const actions = [
     f.trucksIdle && f.requestsWaiting
       ? `Dispatch the ${f.trucksIdle} idle truck${f.trucksIdle === 1 ? '' : 's'} to the largest waiting requests.`
-      : `Keep the ${f.trucksMoving} moving truck${f.trucksMoving === 1 ? '' : 's'} on their safe routes.`,
+      : f.trucksMoving
+        ? `Keep the ${f.trucksMoving} moving truck${f.trucksMoving === 1 ? '' : 's'} on their safe routes.`
+        : 'All trucks are at their depots; hold them ready for new requests.',
   ];
   if (f.routesAvoidingHazards)
     actions.push(

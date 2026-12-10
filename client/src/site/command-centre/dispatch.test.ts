@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { makeState } from '../../test/fixtures';
 import { DispatchBoard } from './DispatchBoard';
 import { dispatchRows, mapsDirectionsUrl } from './derive';
+import { describeMap } from './mapData';
 
 describe('dispatchRows', () => {
   it('returns the eight newest active orders with complete references', () => {
@@ -114,5 +115,14 @@ describe('DispatchBoard', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     board.unmount();
+  });
+});
+
+describe('map description', () => {
+  it('uses singular and plural words correctly', () => {
+    const state = makeState();
+    expect(describeMap(state)).toBe(
+      '1 hazard zone, 2 trucks (1 blocked), 1 warehouse, 2 relief requests and 1 safe route around Guindy, Saidapet and Adyar.',
+    );
   });
 });

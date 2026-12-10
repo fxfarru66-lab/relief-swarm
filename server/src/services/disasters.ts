@@ -116,8 +116,9 @@ export function createDisasterFeed(request: typeof fetch = fetch, now = () => Da
     const ok = results.filter((r) => r.status === 'fulfilled');
     const unique = new Map(ok.flatMap((r) => r.value).map((e) => [e.id, e]));
     const events = rankDisasters([...unique.values()]).slice(0, 60);
+    // Droughts alone keep GDACS non-empty, so zero events means a partial or failed fetch.
     return {
-      source: ok.length ? 'gdacs' : 'unavailable',
+      source: events.length ? 'gdacs' : 'unavailable',
       updatedAt: new Date(now()).toISOString(),
       events,
     };

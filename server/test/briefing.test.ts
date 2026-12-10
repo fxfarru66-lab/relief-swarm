@@ -73,3 +73,15 @@ it('serves GET /api/briefing offline in tests, with its own rate limit', async (
   expect(res.body.headline).toEqual(expect.any(String));
   expect(res.headers['ratelimit-policy']).toContain('10');
 });
+
+it('does not tell anyone to keep zero moving trucks on their routes', () => {
+  const parked = {
+    ...state,
+    requests: [],
+    orders: [],
+    vehicles: state.vehicles.map((v) => ({ ...v, status: 'idle' as const, routeId: undefined })),
+  };
+  expect(ruleBriefing(briefingFacts(parked)).actions).toEqual([
+    'All trucks are at their depots; hold them ready for new requests.',
+  ]);
+});

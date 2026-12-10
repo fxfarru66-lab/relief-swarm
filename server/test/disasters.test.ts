@@ -97,3 +97,8 @@ it('serves disasters and the public map config without other secrets', async () 
   expect(JSON.stringify(res.body)).not.toContain('secret');
   expect(res.headers['content-security-policy']).toContain('https://maps.googleapis.com');
 });
+
+it('treats an empty GDACS answer as unavailable, not as zero disasters', async () => {
+  const empty = createDisasterFeed((async () => Response.json({ features: [] })) as typeof fetch);
+  expect(await empty()).toMatchObject({ source: 'unavailable', events: [] });
+});

@@ -52,7 +52,9 @@ export function shapes(state: SimulationState) {
 }
 
 /** Plain-language summary: the text alternative for both map engines. */
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 export function describeMap(state: SimulationState) {
   const blocked = state.vehicles.filter((v) => v.status === 'blocked').length;
-  return `${state.hazards.length} hazard zones, ${state.vehicles.length} trucks (${blocked} blocked), ${state.suppliers.length} warehouses, ${state.requests.length} relief requests and ${state.routes.length} safe routes around Guindy, Saidapet and Adyar.`;
+  return `${count(state.hazards.length, 'hazard zone')}, ${count(state.vehicles.length, 'truck')} (${blocked} blocked), ${count(state.suppliers.length, 'warehouse')}, ${count(state.requests.length, 'relief request')} and ${count(state.routes.length, 'safe route')} around Guindy, Saidapet and Adyar.`;
 }
