@@ -1,0 +1,19 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# keep heavy design sources out of the repo (10 MB limit)
+design/inbox/**/*.blend
+design/inbox/**/*.fbx
+design/inbox/**/*.mp4
+design/inbox/**/*.mov
+*.zip
+service-account*.json
