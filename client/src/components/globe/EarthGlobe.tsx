@@ -16,10 +16,10 @@ const FAR = 330;
 const NEAR = 215;
 const FLY_MS = 1700;
 const TEXTURES = {
-  day: '/earth/earth-blue-marble.jpg',
-  bump: '/earth/earth-topology.png',
-  water: '/earth/earth-water.png',
-  night: '/earth/earth-night.jpg',
+  day: '/earth/earth-blue-marble.webp',
+  bump: '/earth/earth-topology.webp',
+  water: '/earth/earth-water.webp',
+  night: '/earth/earth-night.webp',
 };
 
 /** City lights, shown only on the side facing away from the sun. */

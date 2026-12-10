@@ -46,6 +46,18 @@ it('ranks red alerts first, then the most recent', () => {
   expect(rankDisasters([a, b, c]).map((e) => e.id)).toEqual(['FL-4', 'WF-5', 'EQ-3']);
 });
 
+it('at the same alert level, puts road-cutting disasters before remote earthquakes', () => {
+  const events = parseGdacs({
+    features: [
+      point('EQ', 8, 'Green', 0, 0),
+      point('DR', 7, 'Green', 0, 0),
+      point('FL', 1, 'Green', 0, 0),
+      point('TC', 2, 'Green', 0, 0),
+    ],
+  });
+  expect(rankDisasters(events).map((e) => e.type)).toEqual(['TC', 'FL', 'EQ', 'DR']);
+});
+
 it('caches the feed and degrades to an empty, labelled feed when GDACS is down', async () => {
   const clock = 0;
   const ok = vi.fn(async () => Response.json({ features: [point('VO', 6, 'Orange', 10, 20)] }));
