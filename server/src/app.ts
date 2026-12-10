@@ -8,6 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { readConfig } from './config.js';
 import { logger } from './lib/logger.js';
+import { apiRouter } from './routes/api.js';
 
 const builtClient = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 
@@ -39,14 +40,8 @@ export function createApp(config = readConfig(), clientDist = builtClient) {
       message: { error: 'Too Many Requests' },
     }),
     cors({ origin: config.ALLOWED_ORIGIN ? [config.ALLOWED_ORIGIN] : false }),
-    express.json({ limit: '100kb' }),
+    apiRouter(),
   );
-  app.get('/api/health', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ status: 'ok' });
-  });
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Not Found' });
-  });
 
   if (config.NODE_ENV === 'production') {
     app.use(express.static(clientDist));
