@@ -21,6 +21,10 @@ it('redacts API keys and bearer tokens from free text', () => {
   expect(clean).toContain('Bearer [redacted]');
 });
 
+it('redacts the newer AQ.-style Google API keys too', () => {
+  expect(redactSecrets('bad key AQ.Ab12cd34ef56gh78ij90kl12mn')).toBe('bad key [redacted]');
+});
+
 it('drops sensitive fields from DTOs at any depth', () => {
   const dto = {
     gemini: 'live',

@@ -1,6 +1,7 @@
 /** Patterns for credentials that must never reach logs or API responses. */
 const SECRET_PATTERNS: [RegExp, string][] = [
   [/AIza[\w-]{20,}/g, '[redacted]'],
+  [/\bAQ\.[\w-]{20,}/g, '[redacted]'],
   [/key=[^&\s]+/gi, 'key=[redacted]'],
   [/Bearer\s+[\w.~+/=-]+/gi, 'Bearer [redacted]'],
 ];
