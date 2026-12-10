@@ -99,6 +99,7 @@ export function createApp(
           config.NODE_ENV === 'test' ? offlineJsonModel : createGeminiJsonModel(config),
         ),
       mapsBrowserKey: extras.mapsBrowserKey ?? config.GOOGLE_MAPS_BROWSER_KEY,
+      telemetryKey: extras.telemetryKey ?? config.TELEMETRY_KEY,
     }),
   );
 

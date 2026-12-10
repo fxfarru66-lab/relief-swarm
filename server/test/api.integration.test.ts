@@ -172,3 +172,23 @@ describe('API integration: live GPS telemetry hook', () => {
       .expect(409);
   });
 });
+
+describe('API integration: telemetry authentication', () => {
+  it('requires the shared X-Telemetry-Key when one is configured', async () => {
+    const server = createApp(
+      readConfig({ NODE_ENV: 'test', TELEMETRY_KEY: 'truck-fleet-secret-0001' }),
+    );
+    const fix = { lat: 12.99, lng: 80.206 };
+    await http(server).post('/api/vehicles/vehicle-1/location').send(fix).expect(401);
+    await http(server)
+      .post('/api/vehicles/vehicle-1/location')
+      .set('X-Telemetry-Key', 'wrong-key')
+      .send(fix)
+      .expect(401);
+    await http(server)
+      .post('/api/vehicles/vehicle-1/location')
+      .set('X-Telemetry-Key', 'truck-fleet-secret-0001')
+      .send(fix)
+      .expect(200);
+  });
+});

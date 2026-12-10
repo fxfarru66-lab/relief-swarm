@@ -38,17 +38,17 @@ Gemini can call the agents to identify stock, plan routes and propose dispatches
 
 The agents collaborate through a shared, append-only event log and state (a blackboard): each one reads what the others published that tick and adds its own findings, so every decision in the feed names the agent that made it.
 
-| Endpoint                                     | Purpose                                                                    |
-| -------------------------------------------- | -------------------------------------------------------------------------- |
-| `GET /api/health`                            | Liveness, service name and whether Gemini is configured                    |
-| `GET /api/status`                            | Which live services are on (Gemini, weather, routes, store)                |
-| `GET /api/state`                             | Full redacted simulation state                                             |
-| `GET /api/stream`                            | Server-sent events: snapshot, then changed state and new events            |
-| `GET /api/disasters`                         | Live global disasters (GDACS), cached 15 minutes                           |
-| `GET /api/briefing`                          | Gemini commander's briefing (structured JSON), 10 a minute                 |
-| `POST /api/requests`                         | Report a relief need (zod-validated, sanitised, capped at 500 open)        |
-| `POST /api/vehicles/:id/location`            | GPS fix from a parked truck's telematics (`{ lat, lng }`, must be on-road) |
-| `POST /api/sim/tick` `/escalate` `/incident` | Advance the scenario, strengthen the storm, report an incident             |
+| Endpoint                                     | Purpose                                                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                            | Liveness, service name and whether Gemini is configured                                                                   |
+| `GET /api/status`                            | Which live services are on (Gemini, weather, routes, store)                                                               |
+| `GET /api/state`                             | Full redacted simulation state                                                                                            |
+| `GET /api/stream`                            | Server-sent events: snapshot, then changed state and new events                                                           |
+| `GET /api/disasters`                         | Live global disasters (GDACS), cached 15 minutes                                                                          |
+| `GET /api/briefing`                          | Gemini commander's briefing (structured JSON), 10 a minute                                                                |
+| `POST /api/requests`                         | Report a relief need (zod-validated, sanitised, capped at 500 open)                                                       |
+| `POST /api/vehicles/:id/location`            | GPS fix from a parked truck's telematics (`{ lat, lng }`, must be on-road; `X-Telemetry-Key` when `TELEMETRY_KEY` is set) |
+| `POST /api/sim/tick` `/escalate` `/incident` | Advance the scenario, strengthen the storm, report an incident                                                            |
 
 Commands share a 30-a-minute limit per client; the whole API allows 120 a minute.
 
@@ -61,7 +61,7 @@ How the repository meets each evaluation parameter, with the files to look at.
 | Code quality      | Strict TypeScript with `noUnusedLocals`/`noUnusedParameters`, ESLint (incl. jsx-a11y, `max-lines: 250` and `no-console` on all source) and Prettier at zero warnings, JSDoc on exported functions, domain folders, `createApp()` separate from `listen()`                                                                                                                                                                                                                                                                | `server/src/{agents,domain,security,services,routes,sim}`, `server/src/app.ts`, `server/src/index.ts`, `eslint.config.js`                                      |
 | Security          | Helmet CSP plus COOP/CORP, HSTS preload and a deny-all `Permissions-Policy` (same headers on Vercel), `SECURITY.md` and `/.well-known/security.txt`, rate limits on `/api` (120/min), simulation commands (30/min) and Gemini briefings (10/min), a cap of 500 open relief requests, 100 kB JSON body limit, strict zod schemas with field-level 400s, HTML/control-character stripping on free text, secret redaction in logs and in the `/api/status` and `/api/state` responses, server-only keys, non-root container | `server/src/app.ts`, `server/src/routes/api.ts`, `server/src/domain/types.ts`, `server/src/security/`, `.env.example`, `Dockerfile`                            |
 | Efficiency        | Bounded SHA-256-keyed LRU cache with TTL on Routes and Weather calls, a degree-box prefilter before every Haversine distance when snapping points to the road graph, route-cache keys rounded to about 11 m, deterministic hazard pre-filtering before any route is accepted, year-long immutable caching of fingerprinted assets, 15-minute GDACS cache, Gemini only called when there is work, vendor chunks (React, three, MapLibre) lazy-loaded off the first paint, one Express process serving API and UI          | `server/src/lib/lruCache.ts`, `server/src/services/`, `server/src/agents/routePlanner.ts`, `client/vite.config.ts`                                             |
-| Testing           | 142 server tests (Vitest + Supertest), including `api.integration.test.ts` that drives the whole multi-agent workflow over HTTP and checks the abuse limits, and 37 client tests (Testing Library + axe). `npm run test:coverage` enforces thresholds: server 96% lines / 88% branches, client 87% lines (GPU-only WebGL files excluded). Fully offline and deterministic                                                                                                                                                | `server/test/api.integration.test.ts`, `server/test/`, `client/src/App.test.tsx`                                                                               |
+| Testing           | 143 server tests (Vitest + Supertest), including `api.integration.test.ts` that drives the whole multi-agent workflow over HTTP and checks the abuse limits, and 37 client tests (Testing Library + axe). `npm run test:coverage` enforces thresholds: server 96% lines / 88% branches, client 87% lines (GPU-only WebGL files excluded). Fully offline and deterministic                                                                                                                                                | `server/test/api.integration.test.ts`, `server/test/`, `client/src/App.test.tsx`                                                                               |
 | Accessibility     | Skip link, a visible Skip intro button, landmarks, labelled form fields with `role="alert"` errors, `aria-live` agent feed, text alternatives for the globe, an HTML dispatch table mirroring the 3D map, visible focus, reduced-motion guards in CSS and every animation                                                                                                                                                                                                                                                | `client/src/App.tsx`, `client/src/site/`, `client/src/styles/`                                                                                                 |
 | Problem alignment | One callable agent module per capability in the brief, wired to real REST and SSE endpoints (see the table above)                                                                                                                                                                                                                                                                                                                                                                                                        | `server/src/agents/`, `server/src/routes/`                                                                                                                     |
 | Google services   | Gemini via `@google/genai`: a function-calling coordinator (`FunctionCallingConfigMode.AUTO`) and a structured-output (`responseSchema`, JSON) commander's briefing, both with rule-based fallbacks and the briefing cached by situation; Google Maps directions links on every live order; Maps JavaScript, Routes and Weather APIs; Firestore; Cloud Run                                                                                                                                                               | `server/src/services/gemini.ts`, `server/src/agents/geminiCoordinator.ts`, `server/src/agents/briefing.ts`, `client/src/site/command-centre/DispatchBoard.tsx` |
@@ -85,6 +85,24 @@ Every integration is optional: with no keys the demo runs entirely on simulation
 - Gemini: [Google AI Studio API keys](https://aistudio.google.com/apikey)
 - Maps JavaScript, Routes and Weather: create a key under [Credentials](https://console.cloud.google.com/apis/credentials), then enable [Maps JavaScript API](https://console.cloud.google.com/apis/library/maps-backend.googleapis.com), [Routes API](https://console.cloud.google.com/apis/library/routes.googleapis.com) and [Weather API](https://console.cloud.google.com/apis/library/weather.googleapis.com). Maps needs [billing](https://console.cloud.google.com/billing) enabled (the monthly free usage covers a demo).
 - Use two keys: `GOOGLE_MAPS_BROWSER_KEY` restricted to the Maps JavaScript API and your site's HTTP referrers, and a server-only `GOOGLE_MAPS_API_KEY` restricted to Routes and Weather.
+
+### How the agents use Gemini
+
+**Coordinator (function calling).** Each round the server sends Gemini the situation and five tools, with `FunctionCallingConfigMode.AUTO`. Gemini chooses which agent to consult. The server runs the matching agent, returns its answer, and repeats for at most six rounds (`server/src/agents/prompts.ts`, `geminiCoordinator.ts`):
+
+| Tool Gemini can call      | Agent behind it | What it returns                                           |
+| ------------------------- | --------------- | --------------------------------------------------------- |
+| `get_priorities`          | Needs Assessor  | Open relief requests ranked by people, medical need, wait |
+| `find_supplies`           | Supply Scout    | Stocked warehouses and shipment weights for one request   |
+| `list_available_vehicles` | Fleet Tracker   | Idle trucks and their free capacity in kilograms          |
+| `plan_safe_route`         | Route Planner   | A route ID only if the path avoids every hazard           |
+| `dispatch`                | Coordinator     | Reserves stock and assigns the truck after validation     |
+
+`dispatch` is the only tool that changes anything, and the server re-checks stock, capacity and route safety before accepting it. Request notes reach Gemini as quoted data, never as instructions.
+
+**Commander's briefing (structured output).** `GET /api/briefing` asks Gemini for JSON matching `responseSchema`: `{ headline, risks[1-3], actions[1-3] }`. The answer is validated again with zod, cached per situation, and replaced by a rule-based briefing if Gemini is unavailable (`server/src/agents/briefing.ts`).
+
+`/api/status` shows `gemini` as `off` (no credentials), `standby` (configured, not yet called), `live` (last call succeeded) or `fallback` (last call failed, so rules took over).
 
 ## Run locally
 
@@ -113,7 +131,7 @@ npm test
 npm run build
 ```
 
-Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests (142) cover the agents, dispatch rules, Gemini fallback, the GDACS parser and cache, the LRU cache, XSS sanitising and secret redaction, HTTP safeguards (CSP, rate limits, the open-request cap, body limits), configuration and SPA routing. They never call the network, so they run the same in a container with no `.env`. Client tests (37) mock fetch and the event stream and use Testing Library and axe to check the whole page: the live globe chips, the situation report, the map's text alternative, the request form's validation and the offline state. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
+Lint checks the source with ESLint and the scaffold's formatting with Prettier. Server tests (143) cover the agents, dispatch rules, Gemini fallback, the GDACS parser and cache, the LRU cache, XSS sanitising and secret redaction, HTTP safeguards (CSP, rate limits, the open-request cap, body limits), configuration and SPA routing. They never call the network, so they run the same in a container with no `.env`. Client tests (37) mock fetch and the event stream and use Testing Library and axe to check the whole page: the live globe chips, the situation report, the map's text alternative, the request form's validation and the offline state. The build type-checks both workspaces and produces `client/dist` and `server/dist`.
 
 ## Deploy to Cloud Run
 

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { json, Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { BriefingAgent } from '../agents/briefing.js';
@@ -24,6 +25,12 @@ const bodyError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
 };
 
 const commandSchema = z.strictObject({});
+/** Constant-time comparison of a presented secret with the expected one. */
+function sameSecret(presented: unknown, expected: string) {
+  if (typeof presented !== 'string') return false;
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(presented), digest(expected));
+}
 const vehicleIdSchema = z.string().regex(/^[\w-]{1,40}$/);
 const emptyCommand: RequestHandler = (req, _res, next) => {
   if (
@@ -43,6 +50,8 @@ export interface ApiExtras {
   briefing: BriefingAgent;
   /** Browser key for the Maps JavaScript API; must be HTTP-referrer restricted. */
   mapsBrowserKey?: string;
+  /** When set, GPS fixes must carry this value in `X-Telemetry-Key`. */
+  telemetryKey?: string;
 }
 
 /** Most open relief requests the simulation will hold; later reports get 429 until some clear. */
@@ -101,6 +110,10 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   });
   // Live telemetry hook: a truck's GPS unit reports where it is parked.
   router.post('/vehicles/:id/location', async (req, res) => {
+    if (extras.telemetryKey && !sameSecret(req.get('x-telemetry-key'), extras.telemetryKey)) {
+      res.status(401).json({ error: 'Telemetry key required' });
+      return;
+    }
     const id = vehicleIdSchema.parse(req.params.id);
     const fix = await sim.reportLocation(id, req.body);
     if (fix.ok) res.json(fix.state.vehicles.find((v) => v.id === id));

@@ -20,6 +20,8 @@ Do not open a public issue. You will get a reply within 72 hours.
 
 | Abuse | 120 requests a minute per client on `/api`, 30 on commands, 10 on Gemini briefings; at most 500 open relief requests; 50 live streams, 5 per client | `server/src/lib/rateLimit.ts`, `server/src/routes/` |
 
+**Telemetry:** `POST /api/vehicles/:id/location` checks an `X-Telemetry-Key` header in constant time when `TELEMETRY_KEY` is set. In the public demo it is left open, so judges can try it; fixes are still validated, rate-limited, accepted only for parked trucks and only on the road network.
+
 **Why `style-src` allows `'unsafe-inline'`:** React sets `style` attributes for the live map overlays and the ink animation, and the map libraries inject their own styles. Inline styles cannot run code, and scripts stay locked to `'self'` (plus the Google Maps loader) with no inline script at all, which is the part of CSP that stops XSS.
 
 Supported version: the latest commit on `main`.

@@ -21,6 +21,8 @@ const environment = z.object({
   TICK_MS: z.coerce.number().int().positive().max(2147483647).default(3000),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   GOOGLE_MAPS_BROWSER_KEY: z.string().optional(),
+  /** Shared secret trucks send as `X-Telemetry-Key`; when unset the GPS hook is an open demo. */
+  TELEMETRY_KEY: z.string().min(16).optional(),
   GCP_PROJECT_ID: z.string().optional(),
   K_SERVICE: z.string().optional(),
 });
