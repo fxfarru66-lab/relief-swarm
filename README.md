@@ -102,6 +102,10 @@ gcloud run deploy relief-swarm --source . --region REGION --allow-unauthenticate
 
 The Docker build compiles both workspaces. The runtime image runs as the `node` user, installs the server's production dependencies and listens on the port Cloud Run supplies. Open the returned service URL and its `/api/health` endpoint to verify the deployment. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)
 
+### Free alternative: Vercel
+
+`vercel.json` and `api/index.js` run the same Express app as one Vercel function, with the built client on Vercel's CDN and the same security headers. Import the repo in Vercel and deploy; no settings are needed.
+
 ## Credits
 
 Earth textures: NASA Blue Marble and Black Marble (public domain), as packaged by the MIT-licensed [three-globe](https://github.com/vasturiano/three-globe). Disaster data: [GDACS](https://www.gdacs.org). 3D map tiles: [OpenFreeMap](https://openfreemap.org), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendered with [MapLibre GL JS](https://maplibre.org).
