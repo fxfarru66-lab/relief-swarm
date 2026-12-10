@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 it.each([
-  [{ GEMINI_API_KEY: 'mock' }, { vertexai: false, apiKey: 'mock' }, 'gemini-2.5-flash'],
+  [{ GEMINI_API_KEY: 'mock' }, { vertexai: false, apiKey: 'mock' }, 'gemini-3.5-flash-lite'],
   [
     {
       GOOGLE_GENAI_USE_VERTEXAI: 'true',

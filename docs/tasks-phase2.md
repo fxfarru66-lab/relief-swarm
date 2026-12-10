@@ -25,7 +25,7 @@ Weather and Routes are plain REST: use global `fetch`. Tests must NEVER hit the 
 - `store.ts` — `EventStore` interface (`append(events)`, `recent(n)`, `saveOrder(order)`): Firestore impl (collections `events`, `orders`,
   batched writes, enabled when `GCP_PROJECT_ID` set and `STORE=firestore`) and in-memory impl (default). Never block a tick on Firestore: fire-and-forget with error logging.
 - `gemini.ts` — thin wrapper over `@google/genai`. Supports AI Studio key (`GEMINI_API_KEY`) or Vertex (`GOOGLE_GENAI_USE_VERTEXAI=true` + project/location).
-  Model from env `GEMINI_MODEL` (default `gemini-2.5-flash`). 8s timeout. Exposes `available: boolean`.
+  Model from env `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). 8s timeout. Exposes `available: boolean`.
 
 ## 2. Gemini coordinator — `server/src/agents/geminiCoordinator.ts`
 

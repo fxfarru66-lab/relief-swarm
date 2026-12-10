@@ -9,7 +9,8 @@ const environment = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   ALLOWED_ORIGIN: origin.optional(),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  // Google retired gemini-2.5-flash for new API users; this is the model it recommends instead.
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   GOOGLE_GENAI_USE_VERTEXAI: z
     .enum(['true', 'false'])
     .default('false')
