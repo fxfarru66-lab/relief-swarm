@@ -18,6 +18,8 @@ interface Edge {
 const coordinateKey = ({ lat, lng }: LatLng) => `${lat},${lng}`;
 // Only serve off-road destinations within a last-mile connection of the simulated network.
 export const maxConnectorKm = 1.5;
+/** Kilometres per degree of latitude, for the degree-box prefilter before haversine. */
+const KM_PER_DEGREE = 111.32;
 
 function shortestPath(
   nodes: LatLng[],
@@ -82,7 +84,13 @@ export function createRoutePlanner(graph: RoadGraph, hazards: readonly HazardZon
     if (exact !== undefined) return exact;
     let nearest = -1,
       best = Infinity;
+    // Cheap degree box first: skip the trigonometry for nodes that cannot be within reach.
+    const latReach = maxConnectorKm / KM_PER_DEGREE;
+    const lngReach = latReach / Math.max(0.01, Math.cos((point.lat * Math.PI) / 180));
     for (const [i, node] of nodes.entries()) {
+      if (Math.abs(node.lat - point.lat) > latReach || Math.abs(node.lng - point.lng) > lngReach) {
+        continue;
+      }
       const km = haversineKm(point, node);
       if (km < best && km <= maxConnectorKm) {
         nearest = i;

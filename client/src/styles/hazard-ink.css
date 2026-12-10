@@ -152,7 +152,7 @@ Kedhareswer Naidu). */
   z-index: 3;
   left: 62%;
   top: 56%;
-  width: clamp(140px, 17vw, 270px);
+  width: clamp(200px, 25vw, 400px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   filter: none;
@@ -625,5 +625,32 @@ Kedhareswer Naidu). */
   .ink-card:hover .ink-card-gadget {
     animation: none;
     transition: none;
+  }
+}
+
+/* Visible skip control for the short intro; it leaves with the loader. */
+.ink-skip {
+  position: absolute;
+  z-index: 6;
+  top: 18px;
+  right: 18px;
+  padding: 8px 14px;
+  border: 2px solid #111;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+  animation: ink-skip-out 0.3s ease 2.5s forwards;
+}
+@keyframes ink-skip-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-skip {
+    display: none;
   }
 }

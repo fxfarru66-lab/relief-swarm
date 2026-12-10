@@ -44,6 +44,10 @@ export interface ApiExtras {
   mapsBrowserKey?: string;
 }
 
+/** Most open relief requests the simulation will hold; later reports get 429 until some clear. */
+export const MAX_OPEN_REQUESTS = 500;
+
+/** The JSON API under /api: read models, the live stream, and rate-limited simulation commands. */
 export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
   const router = Router();
   router.use(json({ limit: '100kb' }));
@@ -76,8 +80,17 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
     res.set('Cache-Control', 'no-store').json({ mapsKey: extras.mapsBrowserKey ?? null });
   });
   router.get('/state', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json(sim.state);
+    res.set('Cache-Control', 'no-store').json(redactDto(sim.state));
   });
+  // Commands change the shared simulation, so they get a tighter budget than reads.
+  const commandLimit = rateLimit({
+    limit: 30,
+    windowMs: 60_000,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too Many Requests' },
+  });
+  router.post(['/requests', '/sim/{*command}'], commandLimit);
   router.post('/sim/tick', emptyCommand, async (_req, res) => {
     res.json(await sim.tick());
   });
@@ -88,6 +101,13 @@ export function apiRouter(sim: Simulation, tickMs: number, extras: ApiExtras) {
     res.json(await sim.reportIncident());
   });
   router.post('/requests', async (req, res) => {
+    const open = sim.state.requests.filter(
+      (r) => !sim.state.orders.some((o) => o.requestId === r.id),
+    );
+    if (open.length >= MAX_OPEN_REQUESTS) {
+      res.status(429).json({ error: 'Too many open relief requests; try again shortly' });
+      return;
+    }
     res.status(201).json(await sim.addRequest(req.body));
   });
   router.use(['/requests', '/sim'], bodyError);

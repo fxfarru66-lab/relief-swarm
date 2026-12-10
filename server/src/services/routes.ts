@@ -37,7 +37,9 @@ export function createRoutesProvider(key?: string, request = fetch): RoutesProvi
   const recent = new LruCache<Alternative[]>(256, 120_000);
   return {
     async computeAlternatives(origin, dest) {
-      const cached = recent.get([origin, dest]);
+      // Round to ~11 m so a truck that has crept a few metres still reuses the answer.
+      const cacheKey = [origin, dest].map(({ lat, lng }) => [lat.toFixed(4), lng.toFixed(4)]);
+      const cached = recent.get(cacheKey);
       if (cached) return cached;
       if (Date.now() < retryAfter) return [];
       try {
@@ -87,7 +89,7 @@ export function createRoutesProvider(key?: string, request = fetch): RoutesProvi
             return [];
           }
         });
-        if (found.length) recent.set([origin, dest], found);
+        if (found.length) recent.set(cacheKey, found);
         return found;
       } catch {
         retryAfter = Date.now() + 30000;

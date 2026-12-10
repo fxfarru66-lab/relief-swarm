@@ -1,4 +1,10 @@
-import { GoogleGenAI, type Content, type FunctionDeclaration, type Schema } from '@google/genai';
+import {
+  FunctionCallingConfigMode,
+  GoogleGenAI,
+  type Content,
+  type FunctionDeclaration,
+  type Schema,
+} from '@google/genai';
 import type { Config } from '../config.js';
 
 export interface GeminiClient {
@@ -34,6 +40,8 @@ export function createGeminiClient(config: Config): GeminiClient {
         config: {
           systemInstruction,
           tools: [{ functionDeclarations: declarations }],
+          // Let Gemini choose between calling an agent tool and answering in text.
+          toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.AUTO } },
           abortSignal: signal,
         },
       });

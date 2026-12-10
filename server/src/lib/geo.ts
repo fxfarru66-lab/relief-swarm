@@ -4,6 +4,7 @@ const radians = Math.PI / 180;
 const earthRadiusKm = 6371.0088;
 const epsilon = 1e-12;
 
+/** Great-circle distance in kilometres between two points. */
 export function haversineKm(a: LatLng, b: LatLng): number {
   const h =
     Math.sin(((b.lat - a.lat) * radians) / 2) ** 2 +
@@ -28,6 +29,7 @@ function onSegment(a: LatLng, b: LatLng, p: LatLng) {
 }
 
 // Boundary points count as flooded. Rings may be open or explicitly closed.
+/** Ray-casting test: is the point inside the polygon? */
 export function pointInPolygon(p: LatLng, polygon: readonly LatLng[]): boolean {
   if (polygon.length < 3) return false;
   let inside = false;
@@ -54,6 +56,7 @@ function intersects(a: LatLng, b: LatLng, c: LatLng, d: LatLng) {
   );
 }
 
+/** Does the straight segment enter or cross the polygon? */
 export function segmentIntersectsPolygon(
   a: LatLng,
   b: LatLng,

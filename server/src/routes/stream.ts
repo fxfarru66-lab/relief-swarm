@@ -2,6 +2,7 @@ import type { RequestHandler, Response } from 'express';
 import { logger } from '../lib/logger.js';
 import type { Simulation } from '../sim/engine.js';
 
+/** Server-sent events: a snapshot, then state diffs each tick, with heartbeat and backpressure. */
 export function streamHandler(sim: Simulation, tickMs: number): RequestHandler {
   const clients = new Set<Response>();
   let ticker: NodeJS.Timeout, heartbeat: NodeJS.Timeout, unsubscribe: () => void;

@@ -87,6 +87,10 @@ export function InkPage({ state, disasters, skipLoader, children }: Props) {
         <div ref={ink.loader} className="ink-loader" aria-hidden="true">
           <canvas ref={ink.loaderCanvas} />
         </div>
+        {/* Any key or click skips the 2.75 s intro; this makes that visible and focusable. */}
+        <button type="button" className="ink-skip">
+          Skip intro
+        </button>
         <div className="ink-head" id="top">
           <h1 className="ink-mark">
             <span className="sr-only">{TITLE}</span>

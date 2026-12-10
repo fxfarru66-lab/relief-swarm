@@ -15,12 +15,14 @@
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
+    "test:coverage": "npm run test:coverage --workspaces",
     "lint": "eslint . --max-warnings=0 && prettier --ignore-path .gitignore --check README.md package.json eslint.config.js .prettierrc.json client server",
     "format": "prettier --ignore-path .gitignore --write README.md package.json eslint.config.js .prettierrc.json client server",
     "start": "npm run start -w server"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",

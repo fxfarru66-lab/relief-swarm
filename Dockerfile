@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY client/package.json ./client/
 COPY server/package.json ./server/
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN npm ci
 COPY client/ ./client/
 COPY server/ ./server/
 RUN npm run build

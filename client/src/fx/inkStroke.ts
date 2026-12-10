@@ -57,7 +57,7 @@ export function createInkStroke() {
       p.start = true;
       p.deposited = 0;
       travelled = 0;
-      width = 8 * scale;
+      width = 13 * scale;
       bucket = time;
       newStroke = false;
       return;
@@ -74,7 +74,7 @@ export function createInkStroke() {
     }
     const dt = Math.max(0.001, elapsed);
     const speed = distance / dt;
-    const target = scale * (8 + 21 * (speed / (speed + 850)));
+    const target = scale * (13 + 32 * (speed / (speed + 700)));
     width += (target - width) * (1 - Math.exp(-dt / 0.024));
     travelled += distance;
     const keep = last.start || time - bucket >= SAMPLE_INTERVAL;

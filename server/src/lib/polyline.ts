@@ -1,6 +1,7 @@
 import type { LatLng } from '../domain/types.js';
 
 // Google encoded polylines store signed coordinate deltas in 5-bit groups at E5 precision.
+/** Decode a Google encoded polyline into points. */
 export function decodePolyline(encoded: string): LatLng[] {
   let cursor = 0,
     lat = 0,

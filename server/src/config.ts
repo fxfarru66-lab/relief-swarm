@@ -25,6 +25,7 @@ const environment = z.object({
   K_SERVICE: z.string().optional(),
 });
 
+/** Parse and validate environment variables once, with safe defaults for local runs. */
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   return environment.parse(env);
 }

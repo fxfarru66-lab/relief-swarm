@@ -34,5 +34,27 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**'],
+      // WebGL/canvas drawing needs a real GPU, which jsdom does not have; the maths behind
+      // the ink (inkStroke, inkMotion) and every map/scene helper stay measured.
+      exclude: [
+        'src/**/*.test.*',
+        'src/main.tsx',
+        'src/fx/ink.ts',
+        'src/fx/inkBrush.ts',
+        'src/fx/inkCanvases.ts',
+        'src/fx/inkHero.ts',
+        'src/fx/inkScenes.ts',
+        'src/fx/inkStrokeField.ts',
+        'src/fx/inkText.ts',
+        'src/fx/useMoltenInk.ts',
+        'src/components/globe/**',
+        'src/site/command-centre/Map3D.tsx',
+      ],
+      thresholds: { lines: 85, statements: 85, functions: 80, branches: 78 },
+    },
   },
 });

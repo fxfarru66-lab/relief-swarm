@@ -1,12 +1,20 @@
+import express from 'express';
 import http from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { apiRouter, MAX_OPEN_REQUESTS } from '../src/routes/api.js';
+import type { Simulation } from '../src/sim/engine.js';
+import type { BriefingAgent } from '../src/agents/briefing.js';
 import { readConfig } from '../src/config.js';
 import type { SimulationState } from '../src/domain/types.js';
 import { east } from './fixtures.js';
 
 /** One app per test: offline, deterministic, no .env and no network. */
 const app = () => createApp(readConfig({ NODE_ENV: 'test' }));
+const disasters = async () => ({ source: 'unavailable' as const, updatedAt: '', events: [] });
+const briefing = (async () => {
+  throw new Error('not used');
+}) as unknown as BriefingAgent;
 
 describe('API integration: the full multi-agent relief workflow', () => {
   it('takes a sanitised request from intake to an assigned, safely routed delivery', async () => {
@@ -75,5 +83,34 @@ describe('API integration: the full multi-agent relief workflow', () => {
 
   it('returns JSON 404s for unknown API routes', async () => {
     await http(app()).get('/api/nope').expect(404, { error: 'Not Found' });
+  });
+});
+
+describe('API integration: abuse limits on the shared simulation', () => {
+  it('rate-limits simulation commands at 30 a minute per client', async () => {
+    const server = app();
+    for (let i = 0; i < 30; i++) await http(server).post('/api/sim/tick').send({}).expect(200);
+    const limited = await http(server).post('/api/sim/tick').send({}).expect(429);
+    expect(limited.body).toEqual({ error: 'Too Many Requests' });
+    // Reads keep working while commands are throttled.
+    await http(server).get('/api/health').expect(200);
+  });
+
+  it('refuses new relief requests once the open queue is full', async () => {
+    const full = {
+      state: {
+        requests: Array.from({ length: MAX_OPEN_REQUESTS }, (_, i) => ({ id: `request-${i}` })),
+        orders: [],
+      },
+      addRequest: () => {
+        throw new Error('must not be called when the queue is full');
+      },
+    } as unknown as Simulation;
+    const server = express().use('/api', apiRouter(full, 1000, { disasters, briefing }));
+    const res = await http(server)
+      .post('/api/requests')
+      .send({ location: east, items: [{ item: 'water', qty: 1 }], peopleAffected: 1 })
+      .expect(429);
+    expect(res.body.error).toMatch(/too many open relief requests/i);
   });
 });

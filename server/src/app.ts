@@ -59,6 +59,7 @@ const MAP_SOURCES = {
 export const PERMISSIONS_POLICY =
   'camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=(), geolocation=()';
 
+/** Build the Express app: security headers, rate limits, the API, and the client in production. */
 export function createApp(
   config = readConfig(),
   clientDist = builtClient,
@@ -108,6 +109,15 @@ export function createApp(
   );
 
   if (config.NODE_ENV === 'production') {
+    // Vite fingerprints everything in /assets, so those files can be cached for a year.
+    app.use(
+      '/assets',
+      express.static(join(clientDist, 'assets'), {
+        immutable: true,
+        maxAge: '1y',
+        fallthrough: false,
+      }),
+    );
     app.use(express.static(clientDist));
     app.get('/{*path}', (req, res, next) => {
       if (extname(req.path) || !req.accepts('html')) return next();

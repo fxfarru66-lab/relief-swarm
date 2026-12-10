@@ -16,5 +16,11 @@ export default tseslint.config(
       ...jsxA11y.flatConfigs.recommended.rules,
     },
   },
+  {
+    // Keep every source file small enough to review in one sitting.
+    files: ['client/src/**/*.{ts,tsx}', 'server/src/**/*.ts'],
+    ignores: ['**/*.test.*'],
+    rules: { 'max-lines': ['error', 250], 'no-console': 'error' },
+  },
   prettier,
 );
